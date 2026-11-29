@@ -39,6 +39,7 @@ public class Builtins {
             .setValue("read-file", func1(Builtins::readFile))
             .setValue("to-string", func1(Builtins::toString))
             .setValue("print", func1(Builtins::print))
+            .setValue("do", func1(Builtins::$do))
             .setValue("+", func2(Builtins::plus))
             .setValue("<", func2(Builtins::lessThan));
     }
@@ -137,6 +138,13 @@ public class Builtins {
         var string = toString(scope, value);
         System.out.println(string.value());
         return string;
+    }
+
+    public static XValue $do(Scope scope, XValue value) {
+        if (value instanceof XBlock block) {
+            return evaluator.eval(scope, block);
+        }
+        return value;
     }
 
     public static XValue plus(Scope scope, XValue lhs, XValue rhs) {

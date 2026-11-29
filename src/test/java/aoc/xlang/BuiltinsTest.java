@@ -58,4 +58,10 @@ class BuiltinsTest {
         var result = runtime.eval("read-file \"src/test/resources/test-data/input.txt\"");
         assertThat(result).isEqualTo(XString.of("this is some input\n"));
     }
+
+    @Test
+    void do_evaluates_a_block() {
+        var result = runtime.eval("blk: [+ 1 1] do :blk");
+        assertThat(result).isEqualTo(XNumber.of(2));
+    }
 }
