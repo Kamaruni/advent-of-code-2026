@@ -1,7 +1,9 @@
 package aoc.xlang;
 
 import aoc.xlang.XValue.XBlock;
+import aoc.xlang.XValue.XBuiltinFunction;
 import aoc.xlang.XValue.XResult;
+import aoc.xlang.XValue.XUserFunction;
 
 import static aoc.xlang.XValue.XNone.NONE;
 
@@ -37,9 +39,10 @@ public class Evaluator {
                     rest = parameterResult.rest();
                 }
 
-                if (function instanceof XValue.XBuiltinFunction builtin) {
-                    return XResult.of(builtin.function().apply(functionScope), rest);
-                }
+                return switch (function) {
+                    case XBuiltinFunction builtin -> XResult.of(builtin.function().apply(functionScope), rest);
+                    case XUserFunction userFunction -> XResult.of(eval(functionScope, userFunction.body()), rest);
+                };
             }
 
             return XResult.of(scope.getValue(word), block.rest(position));

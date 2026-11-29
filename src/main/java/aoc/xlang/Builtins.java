@@ -21,6 +21,7 @@ public class Builtins {
     public static final XFunction to_boolean = func1(Builtins::toBoolean);
     public static final XFunction $if = func2(Builtins::$if);
     public static final XFunction $while = func2(Builtins::$while);
+    public static final XFunction func = func2(Builtins::func);
 
     public static final @XName("+") XFunction plus = func2(Builtins::plus);
     public static final @XName("<") XFunction lessThan = func2(Builtins::lessThan);
@@ -51,7 +52,6 @@ public class Builtins {
         return NONE;
     }
 
-
     public static XValue $while(Scope functionScope, XValue condition, XValue value) {
         XValue result = NONE;
         var scope = functionScope.parent();
@@ -64,6 +64,25 @@ public class Builtins {
             }
         }
         return result;
+    }
+
+    public static XUserFunction func(Scope scope, XValue params, XValue body) {
+        if (!(params instanceof XBlock block)) {
+            throw new IllegalStateException("Function params must be block");
+        }
+        var paramList = new ArrayList<XWord>();
+        for (var param : block.elements()) {
+            if (!(param instanceof XWord word)) {
+                throw new IllegalStateException("Function parameter must be word");
+            }
+            paramList.add(word);
+        }
+
+        if (!(body instanceof XBlock bodyBlock)) {
+            throw new IllegalStateException("Function body must be block");
+        }
+
+        return XUserFunction.of(paramList, bodyBlock);
     }
 
     public static XValue plus(Scope scope, XValue lhs, XValue rhs) {
