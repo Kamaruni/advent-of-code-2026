@@ -35,4 +35,16 @@ class RuntimeTest {
         var result = runtime.eval("1 2 3 \"hi\"");
         assertThat(result).isEqualTo(XString.of("hi"));
     }
+
+    @Test
+    void getting_and_setting_variable_values() {
+        var result = runtime.eval("a: 1 :a");
+        assertThat(result).isEqualTo(XNumber.of(1));
+    }
+
+    @Test
+    void getting_with_word() {
+        var result = runtime.eval("x: 23 x");
+        assertThat(result).isEqualTo(XNumber.of(23));
+    }
 }
