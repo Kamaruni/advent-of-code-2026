@@ -16,6 +16,10 @@ public sealed interface XValue {
         public static XBlock of(XValue... values) {
             return new XBlock(Arrays.asList(values));
         }
+
+        public boolean isEmpty() {
+            return elements.isEmpty();
+        }
     }
 
     record XNumber(BigInteger value) implements XValue {
@@ -46,5 +50,14 @@ public sealed interface XValue {
         public static XLitWord of(String value) {
             return new XLitWord(value);
         }
+    }
+
+    record XBoolean(boolean value) implements XValue {
+        public static final XBoolean TRUE = new XBoolean(true);
+        public static final XBoolean FALSE = new XBoolean(false);
+    }
+
+    record XNone() implements XValue {
+        public static final XNone NONE = new XNone();
     }
 }

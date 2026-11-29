@@ -57,4 +57,29 @@ class ParserTest {
         var result = parser.parseValue("'x");
         assertThat(result).isEqualTo(XLitWord.of("x"));
     }
+
+    @Test
+    void parses_full_program_as_block() {
+        var result = parser.parseAsBlock("a: 1");
+        var expected = XBlock.of(XSetWord.of("a"), XNumber.of(1));
+        assertThat(result).isEqualTo(expected);
+    }
+
+    @Test
+    void parses_true() {
+        var result = parser.parseValue("#true");
+        assertThat(result).isEqualTo(XBoolean.TRUE);
+    }
+
+    @Test
+    void parses_false() {
+        var result = parser.parseValue("#false");
+        assertThat(result).isEqualTo(XBoolean.FALSE);
+    }
+
+    @Test
+    void parses_none() {
+        var result = parser.parseValue("#none");
+        assertThat(result).isEqualTo(XNone.NONE);
+    }
 }

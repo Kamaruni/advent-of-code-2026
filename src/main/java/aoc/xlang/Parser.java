@@ -13,10 +13,15 @@ public class Parser {
         return parser.parseValue();
     }
 
+    public XBlock parseAsBlock(String input) {
+        var parser = new StatefulParser(input);
+        return parser.parseAsBlock();
+    }
+
     private static final class StatefulParser {
 
         private static final Set<Character> NON_WORD_CHARACTERS = Set.of(
-            '"', '[', ']', '\0', ':'
+            '"', '[', ']', '\0', ':', '#'
         );
 
         private int position = 0;
@@ -24,6 +29,16 @@ public class Parser {
 
         public StatefulParser(String input) {
             this.input = input;
+        }
+
+        public XBlock parseAsBlock() {
+            var values = new ArrayList<XValue>();
+            var value = parseValue();
+            while (value != null) {
+                values.add(value);
+                value = parseValue();
+            }
+            return new XBlock(values);
         }
 
         public XValue parseValue() {
@@ -43,6 +58,10 @@ public class Parser {
 
             if (result == null) {
                 result = tryParseWord();
+            }
+
+            if (result == null) {
+                result = tryParsePrimitive();
             }
 
             return result;
@@ -133,6 +152,27 @@ public class Parser {
             }
 
             return XWord.of(sb.toString());
+        }
+
+        private XValue tryParsePrimitive() {
+            if (currentChar() != '#') {
+                return null;
+            }
+            next();
+
+            var sb = new StringBuilder();
+            while (!Character.isWhitespace(currentChar()) && currentChar() != '\0') {
+                sb.append(currentChar());
+                next();
+            }
+            var result = sb.toString();
+
+            return switch (result) {
+                case "true" -> XBoolean.TRUE;
+                case "false" -> XBoolean.FALSE;
+                case "none" -> XNone.NONE;
+                default -> throw new IllegalStateException("Unknown primitive: #" + result);
+            };
         }
 
         private char currentChar() {
