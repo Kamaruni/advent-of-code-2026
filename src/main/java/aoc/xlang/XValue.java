@@ -3,6 +3,7 @@ package aoc.xlang;
 import java.math.BigInteger;
 import java.util.Arrays;
 import java.util.List;
+import java.util.function.BiFunction;
 import java.util.function.Function;
 
 public sealed interface XValue {
@@ -75,18 +76,19 @@ public sealed interface XValue {
     }
 
     sealed interface XFunction extends XValue {
+        Scope declarationScope();
         List<XWord> parameters();
     }
 
-    record XBuiltinFunction(List<XWord> parameters, Function<Scope, XValue> function) implements XFunction {
-        public static XBuiltinFunction of(List<XWord> parameters, Function<Scope, XValue> function) {
-            return new XBuiltinFunction(parameters, function);
+    record XBuiltinFunction(Scope declarationScope, List<XWord> parameters, BiFunction<Scope, Scope, XValue> function) implements XFunction {
+        public static XBuiltinFunction of(Scope declarationScope, List<XWord> parameters, BiFunction<Scope, Scope, XValue> function) {
+            return new XBuiltinFunction(declarationScope, parameters, function);
         }
     }
 
-    record XUserFunction(List<XWord> parameters, XBlock body) implements XFunction {
-        public static XUserFunction of(List<XWord> parameters, XBlock body) {
-            return new XUserFunction(parameters, body);
+    record XUserFunction(Scope declarationScope, List<XWord> parameters, XBlock body) implements XFunction {
+        public static XUserFunction of(Scope declarationScope, List<XWord> parameters, XBlock body) {
+            return new XUserFunction(declarationScope, parameters, body);
         }
     }
 

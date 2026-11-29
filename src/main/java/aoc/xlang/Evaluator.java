@@ -1,9 +1,6 @@
 package aoc.xlang;
 
-import aoc.xlang.XValue.XBlock;
-import aoc.xlang.XValue.XBuiltinFunction;
-import aoc.xlang.XValue.XResult;
-import aoc.xlang.XValue.XUserFunction;
+import aoc.xlang.XValue.*;
 
 import static aoc.xlang.XValue.XNone.NONE;
 
@@ -30,8 +27,8 @@ public class Evaluator {
         } else if (value instanceof XValue.XWord word) {
             var resolvedValue = scope.getValue(word);
 
-            if (resolvedValue instanceof XValue.XFunction function) {
-                var functionScope = scope.createChildScope();
+            if (resolvedValue instanceof XFunction function) {
+                var functionScope = function.declarationScope().createChildScope();
                 var rest = block.rest(position);
                 for (var parameter : function.parameters()) {
                     var parameterResult = evalNext(scope, rest);
@@ -40,7 +37,7 @@ public class Evaluator {
                 }
 
                 return switch (function) {
-                    case XBuiltinFunction builtin -> XResult.of(builtin.function().apply(functionScope), rest);
+                    case XBuiltinFunction builtin -> XResult.of(builtin.function().apply(scope, functionScope), rest);
                     case XUserFunction userFunction -> XResult.of(eval(functionScope, userFunction.body()), rest);
                 };
             }

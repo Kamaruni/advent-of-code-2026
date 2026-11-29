@@ -39,4 +39,10 @@ class UserFunctionsTest {
         var result = runtime.eval("n: 0 f: func [x] [n::x] f 23 :n");
         assertThat(result).isEqualTo(XNumber.of(0));
     }
+
+    @Test
+    void higher_order_functions() {
+        var result = runtime.eval("adder: func [n] [ print \"adder\" print :n func [x] [print :x print :n + :n :x] ] plus1: adder 1 plus1 4");
+        assertThat(result).isEqualTo(XNumber.of(5));
+    }
 }

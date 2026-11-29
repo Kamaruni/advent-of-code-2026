@@ -4,9 +4,6 @@ import aoc.xlang.XValue.*;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
-import java.lang.annotation.Retention;
-import java.lang.annotation.RetentionPolicy;
-import java.lang.reflect.AccessFlag;
 import java.math.BigInteger;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -22,17 +19,29 @@ public class Builtins {
 
     private static final Evaluator evaluator = new Evaluator();
 
-    public static final XFunction mold = func1(Builtins::mold);
-    public static final XFunction to_boolean = func1(Builtins::toBoolean);
-    public static final XFunction $if = func2(Builtins::$if);
-    public static final XFunction $while = func2(Builtins::$while);
-    public static final XFunction func = func2(Builtins::func);
-    public static final XFunction read_file = func1(Builtins::readFile);
-    public static final XFunction toString = func1(Builtins::toString);
-    public static final XFunction print = func1(Builtins::print);
+    private final Scope declarationScope;
 
-    public static final @XName("+") XFunction plus = func2(Builtins::plus);
-    public static final @XName("<") XFunction lessThan = func2(Builtins::lessThan);
+    public static void registerInScope(Scope scope) {
+        new Builtins(scope).load();
+    }
+
+    private Builtins(Scope scope) {
+        this.declarationScope = scope;
+    }
+
+    private void load() {
+        declarationScope
+            .setValue("mold", func1(Builtins::mold))
+            .setValue("to-boolean", func1(Builtins::toBoolean))
+            .setValue("if", func2(Builtins::$if))
+            .setValue("while", func2(Builtins::$while))
+            .setValue("func", func2(Builtins::func))
+            .setValue("read-file", func1(Builtins::readFile))
+            .setValue("to-string", func1(Builtins::toString))
+            .setValue("print", func1(Builtins::print))
+            .setValue("+", func2(Builtins::plus))
+            .setValue("<", func2(Builtins::lessThan));
+    }
 
     public static XValue mold(Scope scope, XValue value) {
         if (value instanceof XString(String string)) {
@@ -60,9 +69,8 @@ public class Builtins {
         return NONE;
     }
 
-    public static XValue $while(Scope functionScope, XValue condition, XValue value) {
+    public static XValue $while(Scope scope, XValue condition, XValue value) {
         XValue result = NONE;
-        var scope = functionScope.parent();
         var conditionBlock = condition instanceof XBlock block ? block : XBlock.of(condition);
         while (toBoolean(scope, evaluator.eval(scope, conditionBlock)).value()) {
             if (value instanceof XBlock block) {
@@ -90,7 +98,7 @@ public class Builtins {
             throw new IllegalStateException("Function body must be block");
         }
 
-        return XUserFunction.of(paramList, bodyBlock);
+        return XUserFunction.of(scope, paramList, bodyBlock);
     }
 
     public static XString readFile(Scope scope, XValue fileName) {
@@ -141,44 +149,26 @@ public class Builtins {
         return NONE;
     }
 
-    public static void loadInto(Scope scope) {
-        for (var field : Builtins.class.getDeclaredFields()) {
-            if (field.accessFlags().contains(AccessFlag.PUBLIC) && field.accessFlags().contains(AccessFlag.STATIC) && field.getType().equals(XFunction.class)) {
-                try {
-                    var name = "";
-                    if (field.isAnnotationPresent(XName.class)) {
-                        name = field.getAnnotation(XName.class).value();
-                    } else {
-                        name = field.getName().replace("$", "").replace("_", "-");
-                    }
-                    scope.setValue(name, (XValue) field.get(null));
-                } catch (IllegalAccessException e) {
-                    throw new RuntimeException(e);
-                }
-            }
-        }
-    }
-
-    private static XFunction func1(Func1 function) {
+    private XFunction func1(Func1 function) {
         var params = produceParams(1);
 
-        return XBuiltinFunction.of(params, scope -> {
-            var p0 = scope.getValue(params.getFirst());
-            return function.apply(scope, p0);
+        return XBuiltinFunction.of(declarationScope, params, (dynamicScope, callScope) -> {
+            var p0 = callScope.getValue(params.getFirst());
+            return function.apply(dynamicScope, p0);
         });
     }
 
-    private static XFunction func2(Func2 function) {
+    private XFunction func2(Func2 function) {
         var params = produceParams(2);
 
-        return XBuiltinFunction.of(params, scope -> {
-            var p0 = scope.getValue(params.get(0));
-            var p1 = scope.getValue(params.get(1));
-            return function.apply(scope, p0, p1);
+        return XBuiltinFunction.of(declarationScope, params, (dynamicScope, callScope) -> {
+            var p0 = callScope.getValue(params.get(0));
+            var p1 = callScope.getValue(params.get(1));
+            return function.apply(dynamicScope, p0, p1);
         });
     }
 
-    private static List<XWord> produceParams(int arity) {
+    private List<XWord> produceParams(int arity) {
         var params = new ArrayList<XWord>();
         for (int i = 0; i < arity; i++) {
             params.add(XWord.of("_p" + i));
@@ -192,10 +182,5 @@ public class Builtins {
 
     @FunctionalInterface interface Func2 {
         XValue apply(Scope scope, XValue p0, XValue p1);
-    }
-
-    @Retention(RetentionPolicy.RUNTIME)
-    @interface XName {
-        String value();
     }
 }

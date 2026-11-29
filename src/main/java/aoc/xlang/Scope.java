@@ -31,8 +31,9 @@ public class Scope {
         setValue(word.value(), value);
     }
 
-    public void setValue(String word, XValue value) {
+    public Scope setValue(String word, XValue value) {
         bindings.put(word, value);
+        return this;
     }
 
     public XValue getValue(XGetWord word) {

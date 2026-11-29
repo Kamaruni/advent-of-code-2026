@@ -10,7 +10,7 @@ public class Runtime {
         parser = new Parser();
         scope = new Scope();
         evaluator = new Evaluator();
-        Builtins.loadInto(scope);
+        Builtins.registerInScope(scope);
     }
 
     public XValue eval(String input) {
