@@ -1,0 +1,30 @@
+package aoc.xlang;
+
+import aoc.xlang.XValue.XNumber;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+import static aoc.xlang.XValue.XNone.NONE;
+import static org.assertj.core.api.Assertions.assertThat;
+
+public class MezzanineTest {
+
+    Runtime runtime;
+
+    @BeforeEach
+    void setup() {
+        runtime = new Runtime();
+    }
+
+    @Test
+    void if_with_true_condition_evaluates_block() {
+        var result = runtime.eval("if 1 [2]");
+        assertThat(result).isEqualTo(XNumber.of(2));
+    }
+
+    @Test
+    void if_with_false_condition_evaluates_to_none() {
+        var result = runtime.eval("if #false [2]");
+        assertThat(result).isEqualTo(NONE);
+    }
+}

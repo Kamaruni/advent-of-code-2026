@@ -33,7 +33,7 @@ public class Builtins {
         declarationScope
             .setValue("mold", func1(Builtins::mold))
             .setValue("to-boolean", func1(Builtins::toBoolean))
-            .setValue("if", func2(Builtins::$if))
+            .setValue("either", func3(Builtins::either))
             .setValue("while", func2(Builtins::$while))
             .setValue("func", func2(Builtins::func))
             .setValue("read-file", func1(Builtins::readFile))
@@ -59,14 +59,18 @@ public class Builtins {
         return TRUE;
     }
 
-    public static XValue $if(Scope scope, XValue condition, XValue value) {
+    public static XValue either(Scope scope, XValue condition, XValue onTrue, XValue onFalse) {
         if (toBoolean(scope, condition).value()) {
-            if (value instanceof XBlock block) {
+            if (onTrue instanceof XBlock block) {
                 return evaluator.eval(scope, block);
             }
-            return value;
+            return onTrue;
+        } else {
+            if (onFalse instanceof XBlock block) {
+                return evaluator.eval(scope, block);
+            }
+            return onFalse;
         }
-        return NONE;
     }
 
     public static XValue $while(Scope scope, XValue condition, XValue value) {
@@ -168,6 +172,17 @@ public class Builtins {
         });
     }
 
+    private XFunction func3(Func3 function) {
+        var params = produceParams(3);
+
+        return XBuiltinFunction.of(declarationScope, params, (dynamicScope, callScope) -> {
+            var p0 = callScope.getValue(params.get(0));
+            var p1 = callScope.getValue(params.get(1));
+            var p2 = callScope.getValue(params.get(2));
+            return function.apply(dynamicScope, p0, p1, p2);
+        });
+    }
+
     private List<XWord> produceParams(int arity) {
         var params = new ArrayList<XWord>();
         for (int i = 0; i < arity; i++) {
@@ -182,5 +197,9 @@ public class Builtins {
 
     @FunctionalInterface interface Func2 {
         XValue apply(Scope scope, XValue p0, XValue p1);
+    }
+
+    @FunctionalInterface interface Func3 {
+        XValue apply(Scope scope, XValue p0, XValue p1, XValue p2);
     }
 }

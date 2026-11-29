@@ -11,6 +11,7 @@ public class Runtime {
         scope = new Scope();
         evaluator = new Evaluator();
         Builtins.registerInScope(scope);
+        Mezzanine.register(this);
     }
 
     public XValue eval(String input) {

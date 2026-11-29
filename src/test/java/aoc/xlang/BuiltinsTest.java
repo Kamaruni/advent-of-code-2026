@@ -6,7 +6,6 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import static aoc.xlang.XValue.XBoolean.TRUE;
-import static aoc.xlang.XValue.XNone.NONE;
 import static org.assertj.core.api.Assertions.assertThat;
 
 class BuiltinsTest {
@@ -25,15 +24,15 @@ class BuiltinsTest {
     }
 
     @Test
-    void if_with_true_condition_evaluates_to_body() {
-        var result = runtime.eval("if 1 [2]");
-        assertThat(result).isEqualTo(XNumber.of(2));
+    void either_with_true_condition_evaluates_to_first_body() {
+        var result = runtime.eval("either 0 [1] [2]");
+        assertThat(result).isEqualTo(XNumber.of(1));
     }
 
     @Test
-    void if_with_false_condition_evaluates_to_body() {
-        var result = runtime.eval("if #false [2]");
-        assertThat(result).isEqualTo(NONE);
+    void either_with_false_condition_evaluates_to_second_body() {
+        var result = runtime.eval("either #false [1] [2]");
+        assertThat(result).isEqualTo(XNumber.of(2));
     }
 
     @Test

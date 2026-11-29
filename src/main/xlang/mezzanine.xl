@@ -1,0 +1,3 @@
+if: func [condition block] [
+    either :condition :block #none
+]
