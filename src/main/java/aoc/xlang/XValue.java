@@ -20,6 +20,15 @@ public sealed interface XValue {
         public boolean isEmpty() {
             return elements.isEmpty();
         }
+
+        public XValue get(int index) {
+            return elements.get(index);
+        }
+
+        public XBlock rest(int afterIndex) {
+            var rest = elements.subList(afterIndex + 1, elements.size());
+            return new XBlock(rest);
+        }
     }
 
     record XNumber(BigInteger value) implements XValue {
@@ -59,5 +68,11 @@ public sealed interface XValue {
 
     record XNone() implements XValue {
         public static final XNone NONE = new XNone();
+    }
+
+    record XResult(XValue value, XBlock rest) {
+        public static XResult of(XValue value, XBlock rest) {
+            return new XResult(value, rest);
+        }
     }
 }
