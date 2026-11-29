@@ -1,0 +1,51 @@
+package aoc.xlang;
+
+import aoc.xlang.XValue.XBlock;
+import aoc.xlang.XValue.XResult;
+
+import static aoc.xlang.XValue.XNone.NONE;
+
+public class Evaluator {
+
+    public XValue eval(Scope scope, XBlock program) {
+        var result = XResult.of(NONE, program);
+        while (!result.rest().isEmpty()) {
+            result = evalNext(scope, result.rest());
+        }
+        return result.value();
+    }
+
+    public XResult evalNext(Scope scope, XBlock block) {
+        var position = 0;
+        var value = block.get(position);
+
+        if (value instanceof XValue.XSetWord setWord) {
+            var result = evalNext(scope, block.rest(position));
+            scope.setValue(setWord, result.value());
+            return result;
+        } else if (value instanceof XValue.XGetWord getWord) {
+            return XResult.of(scope.getValue(getWord), block.rest(position));
+        } else if (value instanceof XValue.XWord word) {
+            var resolvedValue = scope.getValue(word);
+
+            if (resolvedValue instanceof XValue.XFunction function) {
+                var functionScope = scope.createChildScope();
+                var rest = block.rest(position);
+                for (var parameter : function.parameters()) {
+                    var parameterResult = evalNext(scope, rest);
+                    functionScope.setValue(parameter, parameterResult.value());
+                    rest = parameterResult.rest();
+                }
+
+                if (function instanceof XValue.XBuiltinFunction builtin) {
+                    return XResult.of(builtin.function().apply(functionScope), rest);
+                }
+            }
+
+            return XResult.of(scope.getValue(word), block.rest(position));
+        }
+
+        var rest = block.rest(position);
+        return XResult.of(value, rest);
+    }
+}

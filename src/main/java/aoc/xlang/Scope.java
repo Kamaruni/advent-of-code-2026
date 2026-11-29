@@ -7,19 +7,60 @@ import aoc.xlang.XValue.XWord;
 import java.util.HashMap;
 import java.util.Map;
 
-class Scope {
+import static aoc.xlang.XValue.XNone.NONE;
 
-    private final Map<String, XValue> bindings = new HashMap<>();
+public class Scope {
+
+    private final Scope parent;
+    private final Map<String, XValue> bindings;
+
+    public Scope() {
+        this(null);
+    }
+
+    private Scope(Scope parent) {
+        this.parent = parent;
+        this.bindings = new HashMap<>();
+    }
 
     public void setValue(XSetWord word, XValue value) {
-        bindings.put(word.value(), value);
+        setValue(word.value(), value);
+    }
+
+    public void setValue(XWord word, XValue value) {
+        setValue(word.value(), value);
+    }
+
+    public void setValue(String word, XValue value) {
+        bindings.put(word, value);
     }
 
     public XValue getValue(XGetWord word) {
-        return bindings.get(word.value());
+        return getValue(word.value());
     }
 
     public XValue getValue(XWord word) {
-        return bindings.get(word.value());
+        return getValue(word.value());
+    }
+
+    public XValue getValue(String word) {
+        var result = bindings.get(word);
+        if (result == null && parent != null) {
+            return parent.getValue(word);
+        } else if (result == null) {
+            return NONE;
+        }
+        return result;
+    }
+
+    public Scope createChildScope() {
+        return new Scope(this);
+    }
+
+    public Scope parent() {
+        if (parent == null) {
+            throw new IllegalStateException("Tried to access parent of root scope");
+        }
+        return parent;
     }
 }

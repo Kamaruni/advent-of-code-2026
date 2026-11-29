@@ -1,0 +1,140 @@
+package aoc.xlang;
+
+import aoc.xlang.XValue.*;
+
+import java.lang.annotation.Retention;
+import java.lang.annotation.RetentionPolicy;
+import java.lang.reflect.AccessFlag;
+import java.math.BigInteger;
+import java.util.ArrayList;
+import java.util.List;
+
+import static aoc.xlang.XValue.XBoolean.FALSE;
+import static aoc.xlang.XValue.XBoolean.TRUE;
+import static aoc.xlang.XValue.XNone.NONE;
+
+public class Builtins {
+
+    private static final Evaluator evaluator = new Evaluator();
+
+    public static final XFunction mold = func1(Builtins::mold);
+    public static final XFunction to_boolean = func1(Builtins::toBoolean);
+    public static final XFunction $if = func2(Builtins::$if);
+    public static final XFunction $while = func2(Builtins::$while);
+
+    public static final @XName("+") XFunction plus = func2(Builtins::plus);
+    public static final @XName("<") XFunction lessThan = func2(Builtins::lessThan);
+
+    public static XValue mold(Scope scope, XValue value) {
+        if (value instanceof XString(String string)) {
+            return XString.of("\"" + string + "\"");
+        }
+        return NONE;
+    }
+
+    public static XBoolean toBoolean(Scope scope, XValue value) {
+        if (value instanceof XBoolean b) {
+            return b;
+        } else if (value instanceof XNone) {
+            return FALSE;
+        }
+        return TRUE;
+    }
+
+    public static XValue $if(Scope scope, XValue condition, XValue value) {
+        if (toBoolean(scope, condition).value()) {
+            if (value instanceof XBlock block) {
+                return evaluator.eval(scope, block);
+            }
+            return value;
+        }
+        return NONE;
+    }
+
+
+    public static XValue $while(Scope functionScope, XValue condition, XValue value) {
+        XValue result = NONE;
+        var scope = functionScope.parent();
+        var conditionBlock = condition instanceof XBlock block ? block : XBlock.of(condition);
+        while (toBoolean(scope, evaluator.eval(scope, conditionBlock)).value()) {
+            if (value instanceof XBlock block) {
+                result = evaluator.eval(scope, block);
+            } else {
+                result = value;
+            }
+        }
+        return result;
+    }
+
+    public static XValue plus(Scope scope, XValue lhs, XValue rhs) {
+        if (lhs instanceof XNumber(BigInteger l) && rhs instanceof XNumber(BigInteger r)) {
+            return new XNumber(l.add(r));
+        }
+        return NONE;
+    }
+
+    public static XValue lessThan(Scope scope, XValue lhs, XValue rhs) {
+        if (lhs instanceof XNumber(BigInteger l) && rhs instanceof XNumber(BigInteger r)) {
+            return XBoolean.valueOf(l.compareTo(r) < 0);
+        }
+        return NONE;
+    }
+
+    public static void loadInto(Scope scope) {
+        for (var field : Builtins.class.getDeclaredFields()) {
+            if (field.accessFlags().contains(AccessFlag.PUBLIC) && field.accessFlags().contains(AccessFlag.STATIC) && field.getType().equals(XFunction.class)) {
+                try {
+                    var name = "";
+                    if (field.isAnnotationPresent(XName.class)) {
+                        name = field.getAnnotation(XName.class).value();
+                    } else {
+                        name = field.getName().replace("$", "").replace("_", "-");
+                    }
+                    scope.setValue(name, (XValue) field.get(null));
+                } catch (IllegalAccessException e) {
+                    throw new RuntimeException(e);
+                }
+            }
+        }
+    }
+
+    private static XFunction func1(Func1 function) {
+        var params = produceParams(1);
+
+        return XBuiltinFunction.of(params, scope -> {
+            var p0 = scope.getValue(params.getFirst());
+            return function.apply(scope, p0);
+        });
+    }
+
+    private static XFunction func2(Func2 function) {
+        var params = produceParams(2);
+
+        return XBuiltinFunction.of(params, scope -> {
+            var p0 = scope.getValue(params.get(0));
+            var p1 = scope.getValue(params.get(1));
+            return function.apply(scope, p0, p1);
+        });
+    }
+
+    private static List<XWord> produceParams(int arity) {
+        var params = new ArrayList<XWord>();
+        for (int i = 0; i < arity; i++) {
+            params.add(XWord.of("_p" + i));
+        }
+        return params;
+    }
+
+    @FunctionalInterface interface Func1 {
+        XValue apply(Scope scope, XValue p0);
+    }
+
+    @FunctionalInterface interface Func2 {
+        XValue apply(Scope scope, XValue p0, XValue p1);
+    }
+
+    @Retention(RetentionPolicy.RUNTIME)
+    @interface XName {
+        String value();
+    }
+}

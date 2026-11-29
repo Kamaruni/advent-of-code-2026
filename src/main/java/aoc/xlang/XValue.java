@@ -3,6 +3,7 @@ package aoc.xlang;
 import java.math.BigInteger;
 import java.util.Arrays;
 import java.util.List;
+import java.util.function.Function;
 
 public sealed interface XValue {
 
@@ -64,10 +65,29 @@ public sealed interface XValue {
     record XBoolean(boolean value) implements XValue {
         public static final XBoolean TRUE = new XBoolean(true);
         public static final XBoolean FALSE = new XBoolean(false);
+        public static XBoolean valueOf(boolean b) {
+            return b ? TRUE : FALSE;
+        }
     }
 
     record XNone() implements XValue {
         public static final XNone NONE = new XNone();
+    }
+
+    sealed interface XFunction extends XValue {
+        List<XWord> parameters();
+    }
+
+    record XBuiltinFunction(List<XWord> parameters, Function<Scope, XValue> function) implements XFunction {
+        public static XBuiltinFunction of(List<XWord> parameters, Function<Scope, XValue> function) {
+            return new XBuiltinFunction(parameters, function);
+        }
+    }
+
+    record XUserFunction(List<XWord> parameters, XBlock body) implements XFunction {
+        public static XUserFunction of(List<XWord> parameters, XBlock body) {
+            return new XUserFunction(parameters, body);
+        }
     }
 
     record XResult(XValue value, XBlock rest) {
