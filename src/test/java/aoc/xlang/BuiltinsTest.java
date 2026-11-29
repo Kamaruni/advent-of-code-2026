@@ -1,5 +1,6 @@
 package aoc.xlang;
 
+import aoc.xlang.XValue.XBlock;
 import aoc.xlang.XValue.XNumber;
 import aoc.xlang.XValue.XString;
 import org.junit.jupiter.api.BeforeEach;
@@ -63,5 +64,12 @@ class BuiltinsTest {
     void do_evaluates_a_block() {
         var result = runtime.eval("blk: [+ 1 1] do :blk");
         assertThat(result).isEqualTo(XNumber.of(2));
+    }
+
+    @Test
+    void reduce_collects_evaluated_values_of_a_block() {
+        var result = runtime.eval("x: 1 reduce [:x 2 3 + 1 3]");
+        var expected = XBlock.of(XNumber.of(1), XNumber.of(2), XNumber.of(3), XNumber.of(4));
+        assertThat(result).isEqualTo(expected);
     }
 }

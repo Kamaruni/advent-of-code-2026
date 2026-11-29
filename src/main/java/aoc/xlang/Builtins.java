@@ -40,6 +40,7 @@ public class Builtins {
             .setValue("to-string", func1(Builtins::toString))
             .setValue("print", func1(Builtins::print))
             .setValue("do", func1(Builtins::$do))
+            .setValue("reduce", func1(Builtins::reduce))
             .setValue("+", func2(Builtins::plus))
             .setValue("<", func2(Builtins::lessThan));
     }
@@ -143,6 +144,19 @@ public class Builtins {
     public static XValue $do(Scope scope, XValue value) {
         if (value instanceof XBlock block) {
             return evaluator.eval(scope, block);
+        }
+        return value;
+    }
+
+    public static XValue reduce(Scope scope, XValue value) {
+        if (value instanceof XBlock block) {
+            var result = new XResult(NONE, block);
+            var reduced = new ArrayList<XValue>();
+            while (!result.rest().isEmpty()) {
+                result = evaluator.evalNext(scope, result.rest());
+                reduced.add(result.value());
+            }
+            return new XBlock(reduced);
         }
         return value;
     }
