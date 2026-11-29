@@ -2,10 +2,14 @@ package aoc.xlang;
 
 import aoc.xlang.XValue.*;
 
+import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 import java.lang.reflect.AccessFlag;
 import java.math.BigInteger;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -22,6 +26,7 @@ public class Builtins {
     public static final XFunction $if = func2(Builtins::$if);
     public static final XFunction $while = func2(Builtins::$while);
     public static final XFunction func = func2(Builtins::func);
+    public static final XFunction read_file = func1(Builtins::readFile);
 
     public static final @XName("+") XFunction plus = func2(Builtins::plus);
     public static final @XName("<") XFunction lessThan = func2(Builtins::lessThan);
@@ -83,6 +88,18 @@ public class Builtins {
         }
 
         return XUserFunction.of(paramList, bodyBlock);
+    }
+
+    public static XString readFile(Scope scope, XValue fileName) {
+        if (!(fileName instanceof XString(String path))) {
+            throw new IllegalStateException("File name must be a string");
+        }
+
+        try {
+            return XString.of(Files.readString(Path.of(path)));
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
     }
 
     public static XValue plus(Scope scope, XValue lhs, XValue rhs) {

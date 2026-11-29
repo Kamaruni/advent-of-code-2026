@@ -53,4 +53,10 @@ class BuiltinsTest {
         var result = runtime.eval("x: 0 while [< x 5] [x: + :x 1] :x");
         assertThat(result).isEqualTo(XNumber.of(5));
     }
+
+    @Test
+    void reads_file_contents() {
+        var result = runtime.eval("read-file \"src/test/resources/test-data/input.txt\"");
+        assertThat(result).isEqualTo(XString.of("this is some input\n"));
+    }
 }
