@@ -12,6 +12,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.stream.Collectors;
 
 import static aoc.xlang.XValue.XBoolean.FALSE;
 import static aoc.xlang.XValue.XBoolean.TRUE;
@@ -27,6 +28,8 @@ public class Builtins {
     public static final XFunction $while = func2(Builtins::$while);
     public static final XFunction func = func2(Builtins::func);
     public static final XFunction read_file = func1(Builtins::readFile);
+    public static final XFunction toString = func1(Builtins::toString);
+    public static final XFunction print = func1(Builtins::print);
 
     public static final @XName("+") XFunction plus = func2(Builtins::plus);
     public static final @XName("<") XFunction lessThan = func2(Builtins::lessThan);
@@ -100,6 +103,28 @@ public class Builtins {
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }
+    }
+
+    public static XString toString(Scope scope, XValue value) {
+        return switch (value) {
+            case XString string -> string;
+            case XNumber(BigInteger number) -> XString.of(number.toString());
+            case XNone _ -> XString.of("#none");
+            case XBoolean(boolean b) -> XString.of("#" + b);
+            case XGetWord(String word) -> XString.of(word);
+            case XSetWord(String word) -> XString.of(word);
+            case XLitWord word -> XString.of(word.value());
+            case XWord word -> XString.of(word.value());
+            case XBuiltinFunction _ -> XString.of("#builtin");
+            case XUserFunction _ -> XString.of("#function");
+            case XBlock block -> XString.of(block.elements().stream().map(v -> toString(scope, v).value()).collect(Collectors.joining("")));
+        };
+    }
+
+    public static XValue print(Scope scope, XValue value) {
+        var string = toString(scope, value);
+        System.out.println(string.value());
+        return string;
     }
 
     public static XValue plus(Scope scope, XValue lhs, XValue rhs) {
