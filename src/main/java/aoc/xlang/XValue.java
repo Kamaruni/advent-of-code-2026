@@ -4,19 +4,29 @@ import java.math.BigInteger;
 import java.util.Arrays;
 import java.util.List;
 import java.util.function.BiFunction;
-import java.util.function.Function;
 
 public sealed interface XValue {
 
-    record XString(String value) implements XValue {
+    sealed interface XSeries extends XValue {
+    }
+
+    record XString(String value) implements XSeries {
         public static XString of(String value) {
             return new XString(value);
         }
+
+        public static XString of(char value) {
+            return of(Character.toString(value));
+        }
     }
 
-    record XBlock(List<XValue> elements) implements XValue {
+    record XBlock(List<XValue> elements) implements XSeries {
         public static XBlock of(XValue... values) {
             return new XBlock(Arrays.asList(values));
+        }
+
+        public static XBlock of(List<XValue> values) {
+            return new XBlock(values);
         }
 
         public boolean isEmpty() {
@@ -36,6 +46,9 @@ public sealed interface XValue {
     record XNumber(BigInteger value) implements XValue {
         public static XNumber of(int value) {
             return new XNumber(BigInteger.valueOf(value));
+        }
+        public int intValue() {
+            return value.intValue();
         }
     }
 

@@ -41,6 +41,8 @@ public class Builtins {
             .setValue("print", func1(Builtins::print))
             .setValue("do", func1(Builtins::$do))
             .setValue("reduce", func1(Builtins::reduce))
+            .setValue("get-index", func2(Builtins::getIndex))
+            .setValue("append", func2(Builtins::append))
             .setValue("+", func2(Builtins::plus))
             .setValue("<", func2(Builtins::lessThan));
     }
@@ -159,6 +161,30 @@ public class Builtins {
             return new XBlock(reduced);
         }
         return value;
+    }
+
+    public static XValue getIndex(Scope scope, XValue series, XValue index) {
+        if (!(index instanceof XNumber i)) {
+            throw new IllegalStateException("Index must be numeric");
+        }
+
+        return switch (series) {
+            case XBlock block -> block.elements().get(i.intValue());
+            case XString string -> XString.of(string.value().charAt(i.intValue()));
+            default -> throw new IllegalStateException("Expected a series");
+        };
+    }
+
+    public static XValue append(Scope scope, XValue series, XValue value) {
+        return switch (series) {
+            case XBlock block -> {
+                var elements = new ArrayList<>(block.elements());
+                elements.add(value);
+                yield XBlock.of(elements);
+            }
+            case XString string -> XString.of(string.value() + toString(scope, value).value());
+            default -> throw new IllegalStateException("Expected a series");
+        };
     }
 
     public static XValue plus(Scope scope, XValue lhs, XValue rhs) {
