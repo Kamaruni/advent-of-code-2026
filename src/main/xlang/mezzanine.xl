@@ -11,6 +11,7 @@ all: func [block] [
         if not :element [
             result: #false
         ]
+        i: + 1 :i
     ]
     :result
 ]
@@ -50,5 +51,19 @@ each: func [series name block] [
     while [< :i count :series] [
         do-scoped :block [:name get-index :series :i]
         i: + 1 :i
+    ]
+]
+
+test: func [name blk] [
+    operator: get-index :blk 0
+    evaluated-arguments: reduce remove-index :blk 0
+    expression: concat reduce [:operator] :evaluated-arguments
+
+    either all :blk [
+        print reduce ["  ✅ " :name]
+    ] [
+        print reduce ["  ❌ " :name]
+        print reduce ["    " mold :blk]
+        print reduce ["    " mold :expression]
     ]
 ]

@@ -61,6 +61,7 @@ public class Builtins {
             .setValue("set-key", func3(Builtins::setByKey))
             .setValue("extract-keys", func1(Builtins::extractKeys))
             .setValue("extract-values", func1(Builtins::extractValues))
+            .setValue("concat", func2(Builtins::concat))
             .setValue("+", func2(Builtins::plus))
             .setValue("-", func2(Builtins::minus))
             .setValue("*", func2(Builtins::mult))
@@ -279,7 +280,7 @@ public class Builtins {
             case XBlock block -> {
                 var list = new ArrayList<>(block.elements());
                 list.remove(i.intValue());
-                yield new XBlock(list);
+                yield new XBlock(list, block.scope());
             }
             default -> throw new IllegalStateException("Expected a series");
         };
@@ -399,6 +400,16 @@ public class Builtins {
             throw new IllegalStateException("Expected an assoc");
         }
         return assoc.extractValues();
+    }
+
+    public static XValue concat(Scope scope, XValue left, XValue right) {
+        if (!(left instanceof XBlock lhs) || !(right instanceof XBlock rhs)) {
+            throw new IllegalStateException("Expected two blocks");
+        }
+        var list = new ArrayList<XValue>(lhs.elements().size() + rhs.elements().size());
+        list.addAll(lhs.elements());
+        list.addAll(rhs.elements());
+        return XBlock.of(list);
     }
 
     public static XValue plus(Scope scope, XValue lhs, XValue rhs) {
