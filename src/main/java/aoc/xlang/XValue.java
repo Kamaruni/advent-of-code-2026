@@ -1,13 +1,19 @@
 package aoc.xlang;
 
 import java.math.BigInteger;
-import java.util.Arrays;
-import java.util.List;
+import java.util.*;
 import java.util.function.BiFunction;
 
 public sealed interface XValue {
 
     sealed interface XSeries extends XValue {
+    }
+
+    sealed interface XAssoc extends XValue {
+        XValue getByKey(XValue key);
+        XValue setByKey(XValue key, XValue value);
+        XSeries extractKeys();
+        XSeries extractValues();
     }
 
     record XString(String value) implements XSeries {
@@ -20,13 +26,17 @@ public sealed interface XValue {
         }
     }
 
-    record XBlock(List<XValue> elements) implements XSeries {
+    record XBlock(List<XValue> elements) implements XSeries, XAssoc {
         public static XBlock of(XValue... values) {
             return new XBlock(Arrays.asList(values));
         }
 
         public static XBlock of(List<XValue> values) {
             return new XBlock(values);
+        }
+
+        public static XBlock of(Collection<? extends XValue> values) {
+            return new XBlock(new ArrayList<>(values));
         }
 
         public boolean isEmpty() {
@@ -40,6 +50,84 @@ public sealed interface XValue {
         public XBlock rest(int afterIndex) {
             var rest = elements.subList(afterIndex + 1, elements.size());
             return new XBlock(rest);
+        }
+
+        public XValue setIndex(int index, XValue value) {
+            var list = new ArrayList<>(elements);
+            list.set(index, value);
+            return XBlock.of(list);
+        }
+
+        @Override
+        public XValue getByKey(XValue key) {
+            for (var i = 0; i < elements.size(); i += 2) {
+                var next = i + 1;
+                if (elements.get(i).equals(key) && next < elements.size()) {
+                    return elements.get(next);
+                }
+            }
+            return XNone.NONE;
+        }
+
+        @Override
+        public XValue setByKey(XValue key, XValue value) {
+            for (var i = 0; i < elements.size(); i += 2) {
+                var next = i + 1;
+                if (elements.get(i).equals(key)) {
+                    return setIndex(i, value);
+                }
+            }
+            var list = new ArrayList<XValue>(elements.size() + 2);
+            list.addAll(elements);
+            list.set(elements.size() - 2, key);
+            list.set(elements.size() - 1, value);
+            return new XBlock(list);
+        }
+
+        @Override
+        public XSeries extractKeys() {
+            var result = new ArrayList<XValue>();
+            for (var i = 0; i < elements.size(); i += 2) {
+                result.add(elements.get(i));
+            }
+            return XBlock.of(result);
+        }
+
+        @Override
+        public XSeries extractValues() {
+            var result = new ArrayList<XValue>();
+            for (var i = 1; i < elements.size(); i += 2) {
+                result.add(elements.get(i));
+            }
+            return XBlock.of(result);
+        }
+    }
+
+    record XMap(HashMap<XValue, XValue> map) implements XAssoc {
+        @Override
+        public XValue getByKey(XValue key) {
+            return nullAsNone(map.get(key));
+        }
+
+        @Override
+        public XValue setByKey(XValue key, XValue value) {
+            var newMap = new HashMap<>(map);
+            map.put(key, value);
+            return new XMap(newMap);
+        }
+
+        @Override
+        public XSeries extractKeys() {
+            return XBlock.of(map.keySet());
+        }
+
+        @Override
+        public XSeries extractValues() {
+            return XBlock.of(map.values());
+        }
+
+        private XValue nullAsNone(XValue value) {
+            return value == null ? XNone.NONE : value;
         }
     }
 

@@ -54,6 +54,11 @@ public class Builtins {
             .setValue("sort-desc", func1(Builtins::sortDesc))
             .setValue("trim", func1(Builtins::trim))
             .setValue("neg", func1(Builtins::neg))
+            .setValue("create-map", func1(Builtins::createMap))
+            .setValue("get-key", func2(Builtins::getByKey))
+            .setValue("set-key", func3(Builtins::setByKey))
+            .setValue("extract-keys", func1(Builtins::extractKeys))
+            .setValue("extract-values", func1(Builtins::extractValues))
             .setValue("+", func2(Builtins::plus))
             .setValue("-", func2(Builtins::minus))
             .setValue("*", func2(Builtins::mult))
@@ -185,6 +190,7 @@ public class Builtins {
             case XUserFunction _ -> XString.of("#function");
             case XUserMacro _ -> XString.of("#macro");
             case XBlock block -> XString.of(block.elements().stream().map(v -> toString(scope, v).value()).collect(Collectors.joining("")));
+            case XMap _ -> XString.of("#map");
         };
     }
 
@@ -328,6 +334,48 @@ public class Builtins {
             throw new IllegalStateException("Expected a number");
         }
         return new XNumber(number.value().negate());
+    }
+
+    public static XValue createMap(Scope scope, XValue mapLike) {
+        if (!(mapLike instanceof XBlock block)) {
+            throw new IllegalStateException("Expected a block");
+        }
+        var map = new HashMap<XValue, XValue>();
+        var elements = block.elements();
+        for (var i = 0; i < elements.size(); i += 2) {
+            var key = elements.get(i);
+            var value = (i + 1) < elements.size() ? elements.get(i + 1) : NONE;
+            map.put(key, value);
+        }
+        return new XMap(map);
+    }
+
+    public static XValue getByKey(Scope scope, XValue mapLike, XValue key) {
+        if (!(mapLike instanceof XAssoc assoc)) {
+            throw new IllegalStateException("Expected an assoc");
+        }
+        return assoc.getByKey(key);
+    }
+
+    public static XValue setByKey(Scope scope, XValue mapLike, XValue key, XValue value) {
+        if (!(mapLike instanceof XAssoc assoc)) {
+            throw new IllegalStateException("Expected an assoc");
+        }
+        return assoc.setByKey(key, value);
+    }
+
+    public static XValue extractKeys(Scope scope, XValue mapLike) {
+        if (!(mapLike instanceof XAssoc assoc)) {
+            throw new IllegalStateException("Expected an assoc");
+        }
+        return assoc.extractKeys();
+    }
+
+    public static XValue extractValues(Scope scope, XValue mapLike) {
+        if (!(mapLike instanceof XAssoc assoc)) {
+            throw new IllegalStateException("Expected an assoc");
+        }
+        return assoc.extractValues();
     }
 
     public static XValue plus(Scope scope, XValue lhs, XValue rhs) {

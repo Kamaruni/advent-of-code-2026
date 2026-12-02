@@ -3,7 +3,7 @@
 input: read-file "src/main/resources/input/02.txt"
 instructions: split trim :input ""
 
-waypoints: [
+waypoints: create-map [
     "r" 0
     "o" 1
     "y" 2
@@ -12,7 +12,7 @@ waypoints: [
     "v" 5
 ]
 
-best-waypoints-from: [
+best-waypoints-from: create-map [
     "r" ["r" "v" "b" "g" "y" "o"]
     "o" ["o" "r" "v" "b" "g" "y"]
     "y" ["y" "o" "r" "v" "b" "g"]

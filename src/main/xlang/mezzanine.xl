@@ -35,58 +35,6 @@ index-of: func [seq value] [
     :found
 ]
 
-get-key: func [map key] [
-    i: 0
-    found: #none
-    while [and < :i count :map not found] [
-        if == :key get-index :map :i [
-            value-index: + :i 1
-            found: get-index :map :value-index
-        ]
-        i: + :i 2
-    ]
-    :found
-]
-
-set-key: func [map key value] [
-    i: 0
-    found: #false
-    result: :map
-    while [and < :i count :map not found] [
-        if == :key get-index :map :i [
-            value-index: + :i 1
-            map: set-index :map :value-index :value
-            found: #true
-        ]
-        i: + :i 2
-    ]
-    if not :found [
-        map: append :map :key
-        map: append :map :value
-    ]
-    :map
-]
-
-extract-keys: func [map] [
-    result: []
-    i: 0
-    while [< :i count :map] [
-        result: append :result get-index :map :i
-        i: + :i 2
-    ]
-    :result
-]
-
-extract-values: func [map] [
-    result: []
-    i: 1
-    while [< :i count :map] [
-        result: append :result get-index :map :i
-        i: + :i 2
-    ]
-    :result
-]
-
 take: func [block n] [
     i: 0
     result: []
