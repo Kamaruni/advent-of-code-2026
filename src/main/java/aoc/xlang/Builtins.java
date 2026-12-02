@@ -51,7 +51,10 @@ public class Builtins {
             .setValue("and", func2(Builtins::and))
             .setValue("sort-asc", func1(Builtins::sortAsc))
             .setValue("sort-desc", func1(Builtins::sortDesc))
+            .setValue("trim", func1(Builtins::trim))
+            .setValue("neg", func1(Builtins::neg))
             .setValue("+", func2(Builtins::plus))
+            .setValue("-", func2(Builtins::minus))
             .setValue("*", func2(Builtins::mult))
             .setValue("<", func2(Builtins::lessThan))
             .setValue("==", func2(Builtins::equalTo));
@@ -297,9 +300,30 @@ public class Builtins {
         return l.value().compareTo(r.value());
     }
 
+    public static XValue trim(Scope scope, XValue value) {
+        if (!(value instanceof XString string)) {
+            throw new IllegalStateException("Expected a string");
+        }
+        return new XString(string.value().trim());
+    }
+
+    public static XValue neg(Scope scope, XValue value) {
+        if (!(value instanceof XNumber number)) {
+            throw new IllegalStateException("Expected a number");
+        }
+        return new XNumber(number.value().negate());
+    }
+
     public static XValue plus(Scope scope, XValue lhs, XValue rhs) {
         if (lhs instanceof XNumber(BigInteger l) && rhs instanceof XNumber(BigInteger r)) {
             return new XNumber(l.add(r));
+        }
+        return NONE;
+    }
+
+    public static XValue minus(Scope scope, XValue lhs, XValue rhs) {
+        if (lhs instanceof XNumber(BigInteger l) && rhs instanceof XNumber(BigInteger r)) {
+            return new XNumber(l.subtract(r));
         }
         return NONE;
     }

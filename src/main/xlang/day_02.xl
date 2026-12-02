@@ -1,0 +1,43 @@
+" Day 2 - Fulminating Farmland "
+
+input: read-file "src/main/resources/input/02.txt"
+instructions: split trim :input ""
+
+get-key: func [map key] [
+    i: 0
+    found: #none
+    while [and < :i count :map not found] [
+        if == :key get-index :map :i [
+            value-index: + :i 1
+            found: get-index :map :value-index
+        ]
+        i: + :i 2
+    ]
+    :found
+]
+
+waypoints: [
+    "r" 0
+    "o" 1
+    "y" 2
+    "g" 3
+    "b" 4
+    "v" 5
+]
+
+i: 0
+current-waypoint: 0
+total-moved: 0
+while [< :i count :instructions] [
+    instruction: get-index :instructions :i
+    next-waypoint: get-key :waypoints :instruction
+
+    diff: - :next-waypoint :current-waypoint
+    move: either < 0 :diff [:diff] [+ 6 :diff]
+    total-moved: + :move :total-moved
+    current-waypoint: :next-waypoint
+
+    i: + :i 1
+]
+
+print :total-moved

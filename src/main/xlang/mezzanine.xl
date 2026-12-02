@@ -14,3 +14,11 @@ all: func [block] [
     ]
     :result
 ]
+
+abs: func [n] [
+    either [< :n 0] [
+        neg :n
+    ] [
+        :n
+    ]
+]
