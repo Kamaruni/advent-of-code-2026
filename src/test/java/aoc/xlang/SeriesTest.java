@@ -36,4 +36,11 @@ class SeriesTest {
         var expected = XString.of("Hello World");
         assertThat(result).isEqualTo(expected);
     }
+
+    @Test
+    void sets_value_at_index_in_block() {
+        var result = runtime.eval("set-index [1 2 3] 1 23");
+        var expected = XBlock.of(XNumber.of(1), XNumber.of(23), XNumber.of(3));
+        assertThat(result).isEqualTo(expected);
+    }
 }

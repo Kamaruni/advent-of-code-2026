@@ -7,8 +7,7 @@ import java.io.UncheckedIOException;
 import java.math.BigInteger;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.ArrayList;
-import java.util.List;
+import java.util.*;
 import java.util.stream.Collectors;
 
 import static aoc.xlang.XValue.XBoolean.FALSE;
@@ -33,23 +32,38 @@ public class Builtins {
         declarationScope
             .setValue("mold", func1(Builtins::mold))
             .setValue("to-boolean", func1(Builtins::toBoolean))
+            .setValue("to-number", func1(Builtins::toNumber))
+            .setValue("not", func1(Builtins::not))
             .setValue("either", func3(Builtins::either))
             .setValue("while", func2(Builtins::$while))
             .setValue("func", func2(Builtins::func))
+            .setValue("macro", func2(Builtins::macro))
             .setValue("read-file", func1(Builtins::readFile))
             .setValue("to-string", func1(Builtins::toString))
             .setValue("print", func1(Builtins::print))
             .setValue("do", func1(Builtins::$do))
             .setValue("reduce", func1(Builtins::reduce))
             .setValue("get-index", func2(Builtins::getIndex))
+            .setValue("set-index", func3(Builtins::setIndex))
             .setValue("append", func2(Builtins::append))
+            .setValue("split", func2(Builtins::split))
+            .setValue("count", func1(Builtins::size))
+            .setValue("and", func2(Builtins::and))
+            .setValue("sort-asc", func1(Builtins::sortAsc))
+            .setValue("sort-desc", func1(Builtins::sortDesc))
             .setValue("+", func2(Builtins::plus))
-            .setValue("<", func2(Builtins::lessThan));
+            .setValue("*", func2(Builtins::mult))
+            .setValue("<", func2(Builtins::lessThan))
+            .setValue("==", func2(Builtins::equalTo));
     }
 
     public static XValue mold(Scope scope, XValue value) {
         if (value instanceof XString(String string)) {
             return XString.of("\"" + string + "\"");
+        } else if (value instanceof XBlock block) {
+            return XString.of(block.elements().stream()
+                .map(v -> toString(scope, v).value())
+                .collect(Collectors.joining(" ", "[ ", " ]")));
         }
         return NONE;
     }
@@ -61,6 +75,19 @@ public class Builtins {
             return FALSE;
         }
         return TRUE;
+    }
+
+    public static XNumber toNumber(Scope scope, XValue value) {
+        if (!(value instanceof XString string)) {
+            throw new RuntimeException("Expected a string");
+        }
+
+        return new XNumber(new BigInteger(string.value()));
+    }
+
+    public static XBoolean not(Scope scope, XValue value) {
+        var b = toBoolean(scope, value);
+        return XBoolean.valueOf(!b.value());
     }
 
     public static XValue either(Scope scope, XValue condition, XValue onTrue, XValue onFalse) {
@@ -109,6 +136,25 @@ public class Builtins {
         return XUserFunction.of(scope, paramList, bodyBlock);
     }
 
+    public static XUserMacro macro(Scope scope, XValue params, XValue body) {
+        if (!(params instanceof XBlock block)) {
+            throw new IllegalStateException("Macro params must be block");
+        }
+        var paramList = new ArrayList<XWord>();
+        for (var param : block.elements()) {
+            if (!(param instanceof XWord word)) {
+                throw new IllegalStateException("Macro parameter must be word");
+            }
+            paramList.add(word);
+        }
+
+        if (!(body instanceof XBlock bodyBlock)) {
+            throw new IllegalStateException("Macro body must be block");
+        }
+
+        return XUserMacro.of(scope, paramList, bodyBlock);
+    }
+
     public static XString readFile(Scope scope, XValue fileName) {
         if (!(fileName instanceof XString(String path))) {
             throw new IllegalStateException("File name must be a string");
@@ -133,6 +179,7 @@ public class Builtins {
             case XWord word -> XString.of(word.value());
             case XBuiltinFunction _ -> XString.of("#builtin");
             case XUserFunction _ -> XString.of("#function");
+            case XUserMacro _ -> XString.of("#macro");
             case XBlock block -> XString.of(block.elements().stream().map(v -> toString(scope, v).value()).collect(Collectors.joining("")));
         };
     }
@@ -175,6 +222,21 @@ public class Builtins {
         };
     }
 
+    public static XValue setIndex(Scope scope, XValue series, XValue index, XValue value) {
+        if (!(index instanceof XNumber i)) {
+            throw new IllegalStateException("Index must be numeric");
+        }
+
+        return switch (series) {
+            case XBlock block -> {
+                var list = new ArrayList<>(block.elements());
+                list.set(i.intValue(), value);
+                yield XBlock.of(list);
+            }
+            default -> throw new IllegalStateException("Expected a series");
+        };
+    }
+
     public static XValue append(Scope scope, XValue series, XValue value) {
         return switch (series) {
             case XBlock block -> {
@@ -187,9 +249,64 @@ public class Builtins {
         };
     }
 
+    public static XValue split(Scope scope, XValue string, XValue delimiter) {
+        if (!(string instanceof XString(String s)) || !(delimiter instanceof XString(String d))) {
+            throw new IllegalStateException("Expected a string");
+        }
+
+        var parts = s.split(d);
+        return XBlock.of(Arrays.stream(parts).map(XString::of).collect(Collectors.toList()));
+    }
+
+    public static XValue size(Scope scope, XValue value) {
+        return switch (value) {
+            case XString(String str) -> XNumber.of(str.length());
+            case XBlock block -> XNumber.of(block.elements().size());
+            default -> throw new IllegalStateException("Expected a series");
+        };
+    }
+
+    public static XValue and(Scope scope, XValue lhs, XValue rhs) {
+        return XBoolean.valueOf(toBoolean(scope, lhs).value() && toBoolean(scope, rhs).value());
+    }
+
+    public static XValue sortAsc(Scope scope, XValue value) {
+        if (!(value instanceof XBlock block)) {
+            throw new IllegalStateException("Expected a block!");
+        }
+
+        var list = new ArrayList<>(block.elements());
+        list.sort(Builtins::compareValues);
+        return XBlock.of(list);
+    }
+
+    public static XValue sortDesc(Scope scope, XValue value) {
+        if (!(value instanceof XBlock block)) {
+            throw new IllegalStateException("Expected a block!");
+        }
+
+        var list = new ArrayList<>(block.elements());
+        list.sort((l, r) -> compareValues(r, l));
+        return XBlock.of(list);
+    }
+
+    public static int compareValues(XValue lhs, XValue rhs) {
+        if (!(lhs instanceof XNumber l) || !(rhs instanceof XNumber r)) {
+            return 0;
+        }
+        return l.value().compareTo(r.value());
+    }
+
     public static XValue plus(Scope scope, XValue lhs, XValue rhs) {
         if (lhs instanceof XNumber(BigInteger l) && rhs instanceof XNumber(BigInteger r)) {
             return new XNumber(l.add(r));
+        }
+        return NONE;
+    }
+
+    public static XValue mult(Scope scope, XValue lhs, XValue rhs) {
+        if (lhs instanceof XNumber(BigInteger l) && rhs instanceof XNumber(BigInteger r)) {
+            return new XNumber(l.multiply(r));
         }
         return NONE;
     }
@@ -199,6 +316,14 @@ public class Builtins {
             return XBoolean.valueOf(l.compareTo(r) < 0);
         }
         return NONE;
+    }
+
+    public static XValue equalTo(Scope scope, XValue lhs, XValue rhs) {
+        if (lhs.getClass() != rhs.getClass()) {
+            return FALSE;
+        }
+
+        return XBoolean.valueOf(lhs.equals(rhs));
     }
 
     private XFunction func1(Func1 function) {

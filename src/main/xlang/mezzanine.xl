@@ -1,3 +1,16 @@
-if: func [condition block] [
+if: macro [condition block] [
     either :condition :block #none
+]
+
+all: func [block] [
+    reduced: reduce :block
+    i: 0
+    result: #true
+    while [and < i count :reduced :result] [
+        element: get-index :reduced :i
+        if not :element [
+            result: #false
+        ]
+    ]
+    :result
 ]

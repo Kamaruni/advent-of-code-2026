@@ -1,0 +1,136 @@
+" Day 1 - Dusty Shield "
+
+input: read-file "src/main/resources/input/01_1.txt"
+ids: split :input "\n"
+
+get-key: func [map key] [
+    i: 0
+    found: #none
+    while [and < :i count :map not found] [
+        if == :key get-index :map :i [
+            value-index: + :i 1
+            found: get-index :map :value-index
+        ]
+        i: + :i 2
+    ]
+    :found
+]
+
+set-key: func [map key value] [
+    i: 0
+    found: #false
+    result: :map
+    while [and < :i count :map not found] [
+        if == :key get-index :map :i [
+            value-index: + :i 1
+            map: set-index :map :value-index :value
+            found: #true
+        ]
+        i: + :i 2
+    ]
+    if not :found [
+        map: append :map :key
+        map: append :map :value
+    ]
+    :map
+]
+
+extract-keys: func [map] [
+    result: []
+    i: 0
+    while [< :i count :map] [
+        result: append :result get-index :map :i
+        i: + :i 2
+    ]
+    :result
+]
+
+extract-values: func [map] [
+    result: []
+    i: 1
+    while [< :i count :map] [
+        result: append :result get-index :map :i
+        i: + :i 2
+    ]
+    :result
+]
+
+take: func [block n] [
+    i: 0
+    result: []
+    while [< :i :n] [
+        result: append :result get-index :block :i
+        i: + :i 1
+    ]
+    :result
+]
+
+count-value: func [statistics value] [
+    current-count: get-key :statistics :value
+    either :current-count [
+        set-key :statistics :value + :current-count 1
+    ] [
+        set-key :statistics :value 1
+    ]
+]
+
+statistics: []
+i: 0
+while [< :i count :ids] [
+    id: to-number get-index :ids :i
+    statistics: count-value :statistics :id
+    i: + :i 1
+]
+
+counts: extract-values :statistics
+
+calc-part-1: func [] [
+    sorted: sort-desc :counts
+    top: take :sorted 3
+    cutoff: get-index :top 2
+    values: extract-keys :statistics
+
+    results: []
+    i: 0
+    while [< :i count :values] [
+        key: get-index :values :i
+        value: get-key :statistics :key
+        if not < :value :cutoff [
+            results: append :results :key
+        ]
+        i: + 1 :i
+    ]
+
+    a: get-index :results 0
+    b: get-index :results 1
+    c: get-index :results 2
+
+    * * a b c
+]
+
+calc-part-2: func [] [
+    sorted: sort-asc :counts
+    top: take :sorted 3
+    cutoff: get-index :top 2
+    values: extract-keys :statistics
+
+    results: []
+    i: 0
+    while [< :i count :values] [
+        key: get-index :values :i
+        value: get-key :statistics :key
+        if not < :cutoff :value [
+            results: append :results :key
+        ]
+        i: + 1 :i
+    ]
+
+    a: get-index :results 0
+    b: get-index :results 1
+    c: get-index :results 2
+
+    * * a b c
+]
+
+print calc-part-1
+print calc-part-2

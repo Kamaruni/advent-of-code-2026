@@ -28,7 +28,7 @@ public class Evaluator {
             var resolvedValue = scope.getValue(word);
 
             if (resolvedValue instanceof XFunction function) {
-                var functionScope = function.declarationScope().createChildScope();
+                var functionScope = function instanceof XUserMacro ? scope : function.declarationScope().createChildScope();
                 var rest = block.rest(position);
                 for (var parameter : function.parameters()) {
                     var parameterResult = evalNext(scope, rest);
@@ -39,6 +39,7 @@ public class Evaluator {
                 return switch (function) {
                     case XBuiltinFunction builtin -> XResult.of(builtin.function().apply(scope, functionScope), rest);
                     case XUserFunction userFunction -> XResult.of(eval(functionScope, userFunction.body()), rest);
+                    case XUserMacro userMacro -> XResult.of(eval(functionScope, userMacro.body()), rest);
                 };
             }
 

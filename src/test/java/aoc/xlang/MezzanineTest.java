@@ -27,4 +27,10 @@ public class MezzanineTest {
         var result = runtime.eval("if #false [2]");
         assertThat(result).isEqualTo(NONE);
     }
+
+    @Test
+    void if_can_set_outer_variable() {
+        var result = runtime.eval("x: 0 if #true [x: 1] :x");
+        assertThat(result).isEqualTo(XNumber.of(1));
+    }
 }

@@ -81,7 +81,16 @@ public class Parser {
 
             var sb = new StringBuilder();
             while (currentChar() != '"') {
-                sb.append(currentChar());
+                if (currentChar() == '\\') {
+                    next();
+                    switch (currentChar()) {
+                        case 'n' -> sb.append("\n");
+                        case '\\' -> sb.append("\\");
+                        default -> sb.append("\\").append(currentChar());
+                    }
+                } else {
+                    sb.append(currentChar());
+                }
                 next();
             }
             next();

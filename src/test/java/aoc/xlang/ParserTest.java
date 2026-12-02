@@ -16,6 +16,12 @@ class ParserTest {
     }
 
     @Test
+    void parses_escape_sequences_in_string() {
+        assertThat(parser.parseValue("\"\\n\"")).isEqualTo(XString.of("\n"));
+        assertThat(parser.parseValue("\"\\\\\"")).isEqualTo(XString.of("\\"));
+    }
+
+    @Test
     void skips_whitespace_before_string() {
         var result = parser.parseValue(" \"hi\"");
         assertThat(result).isEqualTo(XString.of("hi"));

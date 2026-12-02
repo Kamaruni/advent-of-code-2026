@@ -49,7 +49,7 @@ public class Scope {
         if (result == null && parent != null) {
             return parent.getValue(word);
         } else if (result == null) {
-            return NONE;
+            throw new IllegalStateException("Unbound value: " + word);
         }
         return result;
     }

@@ -105,6 +105,12 @@ public sealed interface XValue {
         }
     }
 
+    record XUserMacro(Scope declarationScope, List<XWord> parameters, XBlock body) implements XFunction {
+        public static XUserMacro of(Scope declarationScope, List<XWord> parameters, XBlock body) {
+            return new XUserMacro(declarationScope, parameters, body);
+        }
+    }
+
     record XResult(XValue value, XBlock rest) {
         public static XResult of(XValue value, XBlock rest) {
             return new XResult(value, rest);

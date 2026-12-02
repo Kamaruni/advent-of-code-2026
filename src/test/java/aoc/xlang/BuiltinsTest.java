@@ -6,6 +6,7 @@ import aoc.xlang.XValue.XString;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import static aoc.xlang.XValue.XBoolean.FALSE;
 import static aoc.xlang.XValue.XBoolean.TRUE;
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -71,5 +72,14 @@ class BuiltinsTest {
         var result = runtime.eval("x: 1 reduce [:x 2 3 + 1 3]");
         var expected = XBlock.of(XNumber.of(1), XNumber.of(2), XNumber.of(3), XNumber.of(4));
         assertThat(result).isEqualTo(expected);
+    }
+
+    @Test
+    void not_for_arbitrary_values() {
+        assertThat(runtime.eval("not #true")).isEqualTo(FALSE);
+        assertThat(runtime.eval("not 1")).isEqualTo(FALSE);
+
+        assertThat(runtime.eval("not #false")).isEqualTo(TRUE);
+        assertThat(runtime.eval("not #none")).isEqualTo(TRUE);
     }
 }
