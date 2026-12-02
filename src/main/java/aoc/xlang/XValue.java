@@ -6,7 +6,7 @@ import java.util.function.BiFunction;
 
 public sealed interface XValue {
 
-    sealed interface XSeries extends XValue {
+    sealed interface XSeries extends XValue, Iterable<XValue> {
     }
 
     sealed interface XAssoc extends XValue {
@@ -24,9 +24,19 @@ public sealed interface XValue {
         public static XString of(char value) {
             return of(Character.toString(value));
         }
+
+        @Override
+        public Iterator<XValue> iterator() {
+            return value.chars().mapToObj(c -> (XValue) XString.of((char) c)).iterator();
+        }
     }
 
-    record XBlock(List<XValue> elements) implements XSeries, XAssoc {
+    record XBlock(List<XValue> elements, Scope scope) implements XSeries, XAssoc {
+
+        public XBlock(List<XValue> elements) {
+            this(elements, new Scope());
+        }
+
         public static XBlock of(XValue... values) {
             return new XBlock(Arrays.asList(values));
         }
@@ -100,6 +110,24 @@ public sealed interface XValue {
                 result.add(elements.get(i));
             }
             return XBlock.of(result);
+        }
+
+        @Override
+        public boolean equals(Object obj) {
+            if (!(obj instanceof XBlock other)) {
+                return false;
+            }
+            return elements.equals(other.elements);
+        }
+
+        @Override
+        public int hashCode() {
+            return elements.hashCode();
+        }
+
+        @Override
+        public Iterator<XValue> iterator() {
+            return elements.iterator();
         }
     }
 
@@ -190,12 +218,6 @@ public sealed interface XValue {
     record XUserFunction(Scope declarationScope, List<XWord> parameters, XBlock body) implements XFunction {
         public static XUserFunction of(Scope declarationScope, List<XWord> parameters, XBlock body) {
             return new XUserFunction(declarationScope, parameters, body);
-        }
-    }
-
-    record XUserMacro(Scope declarationScope, List<XWord> parameters, XBlock body) implements XFunction {
-        public static XUserMacro of(Scope declarationScope, List<XWord> parameters, XBlock body) {
-            return new XUserMacro(declarationScope, parameters, body);
         }
     }
 

@@ -38,12 +38,13 @@ public class Builtins {
             .setValue("either", func3(Builtins::either))
             .setValue("while", func2(Builtins::$while))
             .setValue("func", func2(Builtins::func))
-            .setValue("macro", func2(Builtins::macro))
             .setValue("read-file", func1(Builtins::readFile))
             .setValue("to-string", func1(Builtins::toString))
             .setValue("print", func1(Builtins::print))
             .setValue("do", func1(Builtins::$do))
+            .setValue("do-scoped", func2(Builtins::doScoped))
             .setValue("reduce", func1(Builtins::reduce))
+            .setValue("reduce-scoped", func2(Builtins::reduceScoped))
             .setValue("get-index", func2(Builtins::getIndex))
             .setValue("set-index", func3(Builtins::setIndex))
             .setValue("remove-index", func2(Builtins::removeIndex))
@@ -111,12 +112,12 @@ public class Builtins {
     public static XValue either(Scope scope, XValue condition, XValue onTrue, XValue onFalse) {
         if (toBoolean(scope, condition).value()) {
             if (onTrue instanceof XBlock block) {
-                return evaluator.eval(scope, block);
+                return evaluator.eval(block.scope(), block);
             }
             return onTrue;
         } else {
             if (onFalse instanceof XBlock block) {
-                return evaluator.eval(scope, block);
+                return evaluator.eval(block.scope(), block);
             }
             return onFalse;
         }
@@ -154,25 +155,6 @@ public class Builtins {
         return XUserFunction.of(scope, paramList, bodyBlock);
     }
 
-    public static XUserMacro macro(Scope scope, XValue params, XValue body) {
-        if (!(params instanceof XBlock block)) {
-            throw new IllegalStateException("Macro params must be block");
-        }
-        var paramList = new ArrayList<XWord>();
-        for (var param : block.elements()) {
-            if (!(param instanceof XWord word)) {
-                throw new IllegalStateException("Macro parameter must be word");
-            }
-            paramList.add(word);
-        }
-
-        if (!(body instanceof XBlock bodyBlock)) {
-            throw new IllegalStateException("Macro body must be block");
-        }
-
-        return XUserMacro.of(scope, paramList, bodyBlock);
-    }
-
     public static XString readFile(Scope scope, XValue fileName) {
         if (!(fileName instanceof XString(String path))) {
             throw new IllegalStateException("File name must be a string");
@@ -197,7 +179,6 @@ public class Builtins {
             case XWord word -> XString.of(word.value());
             case XBuiltinFunction _ -> XString.of("#builtin");
             case XUserFunction _ -> XString.of("#function");
-            case XUserMacro _ -> XString.of("#macro");
             case XBlock block -> XString.of(block.elements().stream().map(v -> toString(scope, v).value()).collect(Collectors.joining("")));
             case XMap _ -> XString.of("#map");
         };
@@ -211,22 +192,55 @@ public class Builtins {
 
     public static XValue $do(Scope scope, XValue value) {
         if (value instanceof XBlock block) {
-            return evaluator.eval(scope, block);
+            return evaluator.eval(block.scope(), block);
         }
         return value;
     }
 
+    public static XValue doScoped(Scope scope, XValue target, XValue scopeDefinition) {
+        if (target instanceof XBlock block) {
+            return evaluator.eval(bindToScope(block.scope(), scopeDefinition), block);
+        }
+        return target;
+    }
+
     public static XValue reduce(Scope scope, XValue value) {
         if (value instanceof XBlock block) {
-            var result = new XResult(NONE, block);
-            var reduced = new ArrayList<XValue>();
-            while (!result.rest().isEmpty()) {
-                result = evaluator.evalNext(scope, result.rest());
-                reduced.add(result.value());
-            }
-            return new XBlock(reduced);
+            return reduce(block.scope(), block);
         }
         return value;
+    }
+
+    private static XBlock reduce(Scope blockScope, XBlock block) {
+        var result = new XResult(NONE, block);
+        var reduced = new ArrayList<XValue>();
+        while (!result.rest().isEmpty()) {
+            result = evaluator.evalNext(blockScope, result.rest());
+            reduced.add(result.value());
+        }
+        return new XBlock(reduced);
+    }
+
+    public static XValue reduceScoped(Scope scope, XValue target, XValue scopeDefinition) {
+        if (!(target instanceof XBlock block)) {
+            throw new IllegalStateException("Expected a block");
+        }
+        return reduce(bindToScope(block.scope(), scopeDefinition), block);
+    }
+
+    private static Scope bindToScope(Scope scope, XValue scopeDefinition) {
+        if (!(scopeDefinition instanceof XBlock scopeBlock)) {
+            throw new IllegalStateException("Expected a block");
+        }
+        var map = (XBlock) reduce(scopeBlock.scope(), scopeDefinition);
+        for (var key : map.extractKeys()) {
+            if (!(key instanceof XWord word)) {
+                throw new IllegalStateException("Expected a word");
+            }
+            var value = map.getByKey(key);
+            scope.setValue(word, value);
+        }
+        return scope;
     }
 
     public static XValue getIndex(Scope scope, XValue series, XValue index) {

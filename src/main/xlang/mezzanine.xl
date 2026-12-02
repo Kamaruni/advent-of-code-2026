@@ -1,4 +1,4 @@
-if: macro [condition block] [
+if: func [condition block] [
     either :condition :block #none
 ]
 
@@ -45,11 +45,10 @@ take: func [block n] [
     :result
 ]
 
-each: macro [series name block] [
+each: func [series name block] [
     i: 0
     while [< :i count :series] [
-        set :name get-index :series :i
-        do :block
+        do-scoped :block [:name get-index :series :i]
         i: + 1 :i
     ]
 ]

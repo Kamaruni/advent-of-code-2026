@@ -18,11 +18,13 @@ public class Evaluator {
         var position = 0;
         var value = block.get(position);
 
-        if (value instanceof XValue.XSetWord setWord) {
+        if (value instanceof XBlock blockLiteral) {
+            return XResult.of(new XBlock(blockLiteral.elements(), scope), block.rest(position));
+        } else if (value instanceof XSetWord setWord) {
             var result = evalNext(scope, block.rest(position));
             scope.setValue(setWord, result.value());
             return result;
-        } else if (value instanceof XValue.XGetWord getWord) {
+        } else if (value instanceof XGetWord getWord) {
             return XResult.of(scope.getValue(getWord), block.rest(position));
         } else if (value instanceof XLitWord litWord) {
             return XResult.of(XWord.of(litWord.value()), block.rest(position));
@@ -30,7 +32,7 @@ public class Evaluator {
             var resolvedValue = scope.getValue(word);
 
             if (resolvedValue instanceof XFunction function) {
-                var functionScope = function instanceof XUserMacro ? scope : function.declarationScope().createChildScope();
+                var functionScope = function.declarationScope().createChildScope();
                 var rest = block.rest(position);
                 for (var parameter : function.parameters()) {
                     var parameterResult = evalNext(scope, rest);
@@ -41,7 +43,6 @@ public class Evaluator {
                 return switch (function) {
                     case XBuiltinFunction builtin -> XResult.of(builtin.function().apply(scope, functionScope), rest);
                     case XUserFunction userFunction -> XResult.of(eval(functionScope, userFunction.body()), rest);
-                    case XUserMacro userMacro -> XResult.of(eval(functionScope, userMacro.body()), rest);
                 };
             }
 
