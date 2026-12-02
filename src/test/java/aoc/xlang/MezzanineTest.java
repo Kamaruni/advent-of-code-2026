@@ -1,6 +1,7 @@
 package aoc.xlang;
 
 import aoc.xlang.XValue.XNumber;
+import aoc.xlang.XValue.XString;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -32,5 +33,12 @@ public class MezzanineTest {
     void if_can_set_outer_variable() {
         var result = runtime.eval("x: 0 if #true [x: 1] :x");
         assertThat(result).isEqualTo(XNumber.of(1));
+    }
+
+    @Test
+    void find_index_of_value_in_block() {
+        assertThat(runtime.eval("index-of [0 1 2] 1")).isEqualTo(XNumber.of(1));
+        assertThat(runtime.eval("index-of [0 1 2] 3")).isEqualTo(NONE);
+        assertThat(runtime.eval("index-of [0 1 \"a\"] \"a\"")).isEqualTo(XNumber.of(2));
     }
 }

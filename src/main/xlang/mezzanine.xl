@@ -22,3 +22,15 @@ abs: func [n] [
         :n
     ]
 ]
+
+index-of: func [seq value] [
+    i: 0
+    found: #none
+    while [and < :i count :seq not :found] [
+        if == :value get-index :seq :i [
+            found: :i
+        ]
+        i: + 1 :i
+    ]
+    :found
+]

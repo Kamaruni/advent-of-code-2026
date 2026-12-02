@@ -45,6 +45,7 @@ public class Builtins {
             .setValue("reduce", func1(Builtins::reduce))
             .setValue("get-index", func2(Builtins::getIndex))
             .setValue("set-index", func3(Builtins::setIndex))
+            .setValue("remove-index", func2(Builtins::removeIndex))
             .setValue("append", func2(Builtins::append))
             .setValue("split", func2(Builtins::split))
             .setValue("count", func1(Builtins::size))
@@ -235,6 +236,21 @@ public class Builtins {
                 var list = new ArrayList<>(block.elements());
                 list.set(i.intValue(), value);
                 yield XBlock.of(list);
+            }
+            default -> throw new IllegalStateException("Expected a series");
+        };
+    }
+
+    public static XValue removeIndex(Scope scope, XValue series, XValue index) {
+        if (!(index instanceof XNumber i)) {
+            throw new IllegalStateException("Index must be numeric");
+        }
+
+        return switch (series) {
+            case XBlock block -> {
+                var list = new ArrayList<>(block.elements());
+                list.remove(i.intValue());
+                yield new XBlock(list);
             }
             default -> throw new IllegalStateException("Expected a series");
         };

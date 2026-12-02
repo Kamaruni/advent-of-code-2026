@@ -16,6 +16,16 @@ get-key: func [map key] [
     :found
 ]
 
+extract-keys: func [map] [
+    result: []
+    i: 0
+    while [< :i count :map] [
+        result: append :result get-index :map :i
+        i: + :i 2
+    ]
+    :result
+]
+
 waypoints: [
     "r" 0
     "o" 1
@@ -25,19 +35,55 @@ waypoints: [
     "v" 5
 ]
 
-i: 0
-current-waypoint: 0
-total-moved: 0
-while [< :i count :instructions] [
-    instruction: get-index :instructions :i
-    next-waypoint: get-key :waypoints :instruction
-
-    diff: - :next-waypoint :current-waypoint
-    move: either < 0 :diff [:diff] [+ 6 :diff]
-    total-moved: + :move :total-moved
-    current-waypoint: :next-waypoint
-
-    i: + :i 1
+best-waypoints-from: [
+    "r" ["r" "v" "b" "g" "y" "o"]
+    "o" ["o" "r" "v" "b" "g" "y"]
+    "y" ["y" "o" "r" "v" "b" "g"]
+    "g" ["g" "y" "o" "r" "v" "b"]
+    "b" ["b" "g" "y" "o" "r" "v"]
+    "v" ["v" "b" "g" "y" "o" "r"]
 ]
 
-print :total-moved
+calc-total-moved: func [instructions] [
+    i: 0
+    current-waypoint: 0
+    total-moved: 0
+    while [< :i count :instructions] [
+        instruction: get-index :instructions :i
+        next-waypoint: get-key :waypoints :instruction
+
+        diff: - :next-waypoint :current-waypoint
+        move: either < 0 :diff [:diff] [+ 6 :diff]
+        total-moved: + :move :total-moved
+        current-waypoint: :next-waypoint
+
+        i: + :i 1
+    ]
+    :total-moved
+]
+
+calc-ideal-movement: func [instructions] [
+    waypoint: "r"
+    program: []
+    i: 0
+    while [< i count :instructions] [
+        best-waypoints: get-key :best-waypoints-from :waypoint
+        b: 0
+        found: #false
+        while [and < :b count :best-waypoints not :found] [
+            next: get-index :best-waypoints :b
+            index: index-of :instructions :next
+            if :index [
+                instructions: remove-index :instructions :index
+                program: append :program :next
+                waypoint: :next
+                found: #true
+            ]
+            b: + 1 :b
+        ]
+    ]
+    :program
+]
+
+print calc-total-moved :instructions
+print calc-total-moved calc-ideal-movement :instructions
