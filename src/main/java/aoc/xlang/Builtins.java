@@ -30,6 +30,7 @@ public class Builtins {
 
     private void load() {
         declarationScope
+            .setValue("set", func2(Builtins::set))
             .setValue("mold", func1(Builtins::mold))
             .setValue("to-boolean", func1(Builtins::toBoolean))
             .setValue("to-number", func1(Builtins::toNumber))
@@ -64,6 +65,14 @@ public class Builtins {
             .setValue("*", func2(Builtins::mult))
             .setValue("<", func2(Builtins::lessThan))
             .setValue("==", func2(Builtins::equalTo));
+    }
+
+    public static XValue set(Scope scope, XValue word, XValue value) {
+        if (!(word instanceof XWord w)) {
+            throw new IllegalStateException("Expected a word");
+        }
+        scope.setValue(w, value);
+        return value;
     }
 
     public static XValue mold(Scope scope, XValue value) {

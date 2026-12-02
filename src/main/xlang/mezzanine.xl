@@ -44,3 +44,12 @@ take: func [block n] [
     ]
     :result
 ]
+
+each: macro [series name block] [
+    i: 0
+    while [< :i count :series] [
+        set :name get-index :series :i
+        do :block
+        i: + 1 :i
+    ]
+]

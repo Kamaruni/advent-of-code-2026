@@ -41,4 +41,9 @@ public class MezzanineTest {
         assertThat(runtime.eval("index-of [0 1 2] 3")).isEqualTo(NONE);
         assertThat(runtime.eval("index-of [0 1 \"a\"] \"a\"")).isEqualTo(XNumber.of(2));
     }
+
+    @Test
+    void iterates_via_each() {
+        assertThat(runtime.eval("sum: 0 each [1 2 3] 'n [sum: + :sum :n] :sum")).isEqualTo(XNumber.of(6));
+    }
 }

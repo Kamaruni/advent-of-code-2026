@@ -24,6 +24,8 @@ public class Evaluator {
             return result;
         } else if (value instanceof XValue.XGetWord getWord) {
             return XResult.of(scope.getValue(getWord), block.rest(position));
+        } else if (value instanceof XLitWord litWord) {
+            return XResult.of(XWord.of(litWord.value()), block.rest(position));
         } else if (value instanceof XValue.XWord word) {
             var resolvedValue = scope.getValue(word);
 
