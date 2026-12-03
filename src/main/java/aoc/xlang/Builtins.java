@@ -52,6 +52,7 @@ public class Builtins {
             .setValue("split", func2(Builtins::split))
             .setValue("count", func1(Builtins::size))
             .setValue("and", func2(Builtins::and))
+            .setValue("or", func2(Builtins::or))
             .setValue("sort-asc", func1(Builtins::sortAsc))
             .setValue("sort-desc", func1(Builtins::sortDesc))
             .setValue("trim", func1(Builtins::trim))
@@ -66,6 +67,8 @@ public class Builtins {
             .setValue("-", func2(Builtins::minus))
             .setValue("*", func2(Builtins::mult))
             .setValue("<", func2(Builtins::lessThan))
+            .setValue(">", func2(Builtins::greaterThan))
+            .setValue(">=", func2(Builtins::greaterThanOrEqualTo))
             .setValue("==", func2(Builtins::equalTo));
     }
 
@@ -82,8 +85,10 @@ public class Builtins {
             return XString.of("\"" + string + "\"");
         } else if (value instanceof XBlock block) {
             return XString.of(block.elements().stream()
-                .map(v -> toString(scope, v).value())
+                .map(v -> toString(scope, mold(scope, v)).value())
                 .collect(Collectors.joining(" ", "[ ", " ]")));
+        } else if (value instanceof XNumber number) {
+            return XString.of(number.value().toString());
         }
         return NONE;
     }
@@ -311,12 +316,16 @@ public class Builtins {
         return switch (value) {
             case XString(String str) -> XNumber.of(str.length());
             case XBlock block -> XNumber.of(block.elements().size());
-            default -> throw new IllegalStateException("Expected a series");
+            default -> throw new IllegalStateException("Expected a series: " + value);
         };
     }
 
     public static XValue and(Scope scope, XValue lhs, XValue rhs) {
         return XBoolean.valueOf(toBoolean(scope, lhs).value() && toBoolean(scope, rhs).value());
+    }
+
+    public static XValue or(Scope scope, XValue lhs, XValue rhs) {
+        return XBoolean.valueOf(toBoolean(scope, lhs).value() || toBoolean(scope, rhs).value());
     }
 
     public static XValue sortAsc(Scope scope, XValue value) {
@@ -436,6 +445,20 @@ public class Builtins {
     public static XValue lessThan(Scope scope, XValue lhs, XValue rhs) {
         if (lhs instanceof XNumber(BigInteger l) && rhs instanceof XNumber(BigInteger r)) {
             return XBoolean.valueOf(l.compareTo(r) < 0);
+        }
+        return NONE;
+    }
+
+    public static XValue greaterThan(Scope scope, XValue lhs, XValue rhs) {
+        if (lhs instanceof XNumber(BigInteger l) && rhs instanceof XNumber(BigInteger r)) {
+            return XBoolean.valueOf(l.compareTo(r) > 0);
+        }
+        return NONE;
+    }
+
+    public static XValue greaterThanOrEqualTo(Scope scope, XValue lhs, XValue rhs) {
+        if (lhs instanceof XNumber(BigInteger l) && rhs instanceof XNumber(BigInteger r)) {
+            return XBoolean.valueOf(l.compareTo(r) >= 0);
         }
         return NONE;
     }

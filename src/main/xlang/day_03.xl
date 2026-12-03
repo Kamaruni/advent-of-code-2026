@@ -1,0 +1,61 @@
+" Day 3: Foggy Forest "
+
+input: read-file "src/main/resources/input/03.txt"
+
+parse-tree-map: func [input] [
+    lines: split trim input "\n"
+    tree-map: []
+    each :lines 'line [
+        tree-map: append :tree-map split trim :line ""
+    ]
+    :tree-map
+]
+
+matrix-width: func [matrix] [
+    count get-index :matrix 0
+]
+
+matrix-height: :count
+
+matrix-get: func [matrix at-width at-height] [
+    either or >= :at-width matrix-width :matrix >= :at-height matrix-height :matrix [
+        #none
+    ] [
+        get-index get-index :matrix :at-height :at-width
+    ]
+]
+
+matrix-get-line: func [matrix at-height] [
+    get-index :matrix :at-height
+]
+
+count-squares: func [tree-map] [
+    squares: 0
+    h: 0
+    while [< :h matrix-height :tree-map] [
+        w: 0
+        while [< w matrix-width :tree-map] [
+            top-left: matrix-get :tree-map :w :h
+            if == "#" :top-left [
+                a: + 1 :h
+                da: 1
+                while [< :a matrix-height :tree-map] [
+                    bottom-left: matrix-get :tree-map :w :a
+                    bottom-right: matrix-get :tree-map + :da :w :a
+                    top-right: matrix-get :tree-map + :da :w :h
+                    if and and == "#" :bottom-left == "#" :bottom-right == "#" :top-right [
+                        squares: + 1 :squares
+                    ]
+                    a: + 1 :a
+                    da: + 1 :da
+                ]
+            ]
+            w: + 1 :w
+        ]
+        h: + 1 :h
+    ]
+    :squares
+]
+
+print count-squares parse-tree-map :input
+

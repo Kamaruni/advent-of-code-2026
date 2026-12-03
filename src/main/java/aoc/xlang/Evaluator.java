@@ -32,6 +32,7 @@ public class Evaluator {
             var resolvedValue = scope.getValue(word);
 
             if (resolvedValue instanceof XFunction function) {
+                // System.out.println("-> " + word.value());
                 var functionScope = function.declarationScope().createChildScope();
                 var rest = block.rest(position);
                 for (var parameter : function.parameters()) {
@@ -46,6 +47,7 @@ public class Evaluator {
                 };
             }
 
+            // System.out.println("<- " + word.value());
             return XResult.of(scope.getValue(word), block.rest(position));
         }
 
