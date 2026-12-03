@@ -18,7 +18,7 @@ matrix-width: func [matrix] [
 matrix-height: :count
 
 matrix-get: func [matrix at-width at-height] [
-    either or >= :at-width matrix-width :matrix >= :at-height matrix-height :matrix [
+    either or or or < :at-width 0 < :at-height 0 >= :at-width matrix-width :matrix >= :at-height matrix-height :matrix [
         #none
     ] [
         get-index get-index :matrix :at-height :at-width
@@ -57,5 +57,44 @@ count-squares: func [tree-map] [
     :squares
 ]
 
-print count-squares parse-tree-map :input
+count-rotated-squares: func [tree-map] [
+    squares: 0
+    h: 0
+    while [< :h matrix-height :tree-map] [
+        w: 0
+        while [< w matrix-width :tree-map] [
+            top-left: matrix-get :tree-map :w :h
+            if == "#" :top-left [
+                blh: + 1 :h
+                while [< :blh matrix-height :tree-map] [
+                    blw: 0
+                    while [and < :blw matrix-width :tree-map <= :blw :w] [
+                        bottom-left: matrix-get :tree-map :blw :blh
+                        if == "#" :bottom-left [
+                            dw: - :w :blw
+                            dh: - :blh :h
+                            trw: + :w :dh
+                            trh: + :h :dw
+                            brw: + :blw :dh
+                            brh: + :blh :dw
 
+                            top-right: matrix-get :tree-map :trw :trh
+                            bottom-right: matrix-get :tree-map :brw :brh
+                            if and == "#" :top-right == "#" :bottom-right [
+                                squares: + 1 :squares
+                            ]
+                        ]
+                        blw: + 1 :blw
+                    ]
+                    blh: + 1 :blh
+                ]
+            ]
+            w: + 1 :w
+        ]
+        h: + 1 :h
+    ]
+    :squares
+]
+
+print count-squares parse-tree-map :input
+print count-rotated-squares parse-tree-map :input

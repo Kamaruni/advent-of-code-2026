@@ -67,6 +67,7 @@ public class Builtins {
             .setValue("-", func2(Builtins::minus))
             .setValue("*", func2(Builtins::mult))
             .setValue("<", func2(Builtins::lessThan))
+            .setValue("<=", func2(Builtins::lessThanOrEqualTo))
             .setValue(">", func2(Builtins::greaterThan))
             .setValue(">=", func2(Builtins::greaterThanOrEqualTo))
             .setValue("==", func2(Builtins::equalTo));
@@ -445,6 +446,13 @@ public class Builtins {
     public static XValue lessThan(Scope scope, XValue lhs, XValue rhs) {
         if (lhs instanceof XNumber(BigInteger l) && rhs instanceof XNumber(BigInteger r)) {
             return XBoolean.valueOf(l.compareTo(r) < 0);
+        }
+        return NONE;
+    }
+
+    public static XValue lessThanOrEqualTo(Scope scope, XValue lhs, XValue rhs) {
+        if (lhs instanceof XNumber(BigInteger l) && rhs instanceof XNumber(BigInteger r)) {
+            return XBoolean.valueOf(l.compareTo(r) <= 0);
         }
         return NONE;
     }
