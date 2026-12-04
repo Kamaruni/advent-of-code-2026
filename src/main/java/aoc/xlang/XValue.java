@@ -89,8 +89,8 @@ public sealed interface XValue {
             }
             var list = new ArrayList<XValue>(elements.size() + 2);
             list.addAll(elements);
-            list.set(elements.size() - 2, key);
-            list.set(elements.size() - 1, value);
+            list.add(key);
+            list.add(value);
             return new XBlock(list);
         }
 

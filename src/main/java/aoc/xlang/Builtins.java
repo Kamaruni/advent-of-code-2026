@@ -34,6 +34,7 @@ public class Builtins {
             .setValue("mold", func1(Builtins::mold))
             .setValue("to-boolean", func1(Builtins::toBoolean))
             .setValue("to-number", func1(Builtins::toNumber))
+            .setValue("is-number", func1(Builtins::isNumber))
             .setValue("not", func1(Builtins::not))
             .setValue("either", func3(Builtins::either))
             .setValue("while", func2(Builtins::$while))
@@ -50,6 +51,7 @@ public class Builtins {
             .setValue("remove-index", func2(Builtins::removeIndex))
             .setValue("append", func2(Builtins::append))
             .setValue("split", func2(Builtins::split))
+            .setValue("replace", func3(Builtins::replace))
             .setValue("count", func1(Builtins::size))
             .setValue("and", func2(Builtins::and))
             .setValue("or", func2(Builtins::or))
@@ -63,6 +65,7 @@ public class Builtins {
             .setValue("extract-keys", func1(Builtins::extractKeys))
             .setValue("extract-values", func1(Builtins::extractValues))
             .setValue("concat", func2(Builtins::concat))
+            .setValue("take", func2(Builtins::take))
             .setValue("+", func2(Builtins::plus))
             .setValue("-", func2(Builtins::minus))
             .setValue("*", func2(Builtins::mult))
@@ -70,7 +73,8 @@ public class Builtins {
             .setValue("<=", func2(Builtins::lessThanOrEqualTo))
             .setValue(">", func2(Builtins::greaterThan))
             .setValue(">=", func2(Builtins::greaterThanOrEqualTo))
-            .setValue("==", func2(Builtins::equalTo));
+            .setValue("==", func2(Builtins::equalTo))
+            .setValue("mod", func2(Builtins::mod));
     }
 
     public static XValue set(Scope scope, XValue word, XValue value) {
@@ -90,6 +94,8 @@ public class Builtins {
                 .collect(Collectors.joining(" ", "[ ", " ]")));
         } else if (value instanceof XNumber number) {
             return XString.of(number.value().toString());
+        } else if (value instanceof XWord word) {
+            return XString.of(word.value().toString());
         }
         return NONE;
     }
@@ -109,6 +115,10 @@ public class Builtins {
         }
 
         return new XNumber(new BigInteger(string.value()));
+    }
+
+    public static XBoolean isNumber(Scope scope, XValue value) {
+        return XBoolean.valueOf(value instanceof XNumber);
     }
 
     public static XBoolean not(Scope scope, XValue value) {
@@ -313,6 +323,17 @@ public class Builtins {
         return XBlock.of(Arrays.stream(parts).map(XString::of).collect(Collectors.toList()));
     }
 
+    public static XValue replace(Scope scope, XValue string, XValue sequence, XValue replacement) {
+        if (!(string instanceof XString(String v)) ||
+            !(sequence instanceof XString(String s)) ||
+            !(replacement instanceof XString(String r))) {
+
+            throw new IllegalStateException("Expected a string");
+        }
+
+        return XString.of(v.replaceAll(s, r));
+    }
+
     public static XValue size(Scope scope, XValue value) {
         return switch (value) {
             case XString(String str) -> XNumber.of(str.length());
@@ -422,6 +443,16 @@ public class Builtins {
         return XBlock.of(list);
     }
 
+    public static XValue take(Scope scope, XValue value, XValue count) {
+        if (!(value instanceof XBlock block)) {
+            throw new IllegalStateException("Expected a block");
+        }
+        if (!(count instanceof XNumber number)) {
+            throw new IllegalStateException("Expected a number");
+        }
+        return XBlock.of(block.elements().subList(0, number.intValue()));
+    }
+
     public static XValue plus(Scope scope, XValue lhs, XValue rhs) {
         if (lhs instanceof XNumber(BigInteger l) && rhs instanceof XNumber(BigInteger r)) {
             return new XNumber(l.add(r));
@@ -477,6 +508,13 @@ public class Builtins {
         }
 
         return XBoolean.valueOf(lhs.equals(rhs));
+    }
+
+    public static XValue mod(Scope scope, XValue lhs, XValue rhs) {
+        if (!(lhs instanceof XNumber left) || (!(rhs instanceof XNumber right))) {
+            throw new IllegalStateException("Expected a number");
+        }
+        return new XNumber(left.value().mod(right.value()));
     }
 
     private XFunction func1(Func1 function) {

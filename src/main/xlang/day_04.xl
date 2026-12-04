@@ -1,0 +1,139 @@
+" Day 4: Perilous Pier "
+
+input: trim read-file "src/main/resources/input/04.txt"
+
+to-barcode: func [line] [
+    split :line ""
+]
+
+extract-barcode-pattern: func [barcode length] [
+    i: 0
+    placeholder-value: 1
+    pattern: []
+    while [and < :i count :barcode < i :length] [
+        value: get-index :barcode :i
+        either == "?" :value [
+            pattern: append :pattern :placeholder-value
+            placeholder-value: + 1 :placeholder-value
+        ] [
+            pattern: append :pattern :value
+        ]
+        i: + 1 :i
+    ]
+    :pattern
+]
+
+match-pattern: func [barcode pattern] [
+    i: 0
+    mismatch: #false
+    bindings: []
+    while [and < :i count :barcode not :mismatch] [
+        barcode-value: get-index :barcode :i
+        pattern-value: get-index :pattern mod :i count :pattern
+
+        if and is-number :pattern-value not == :barcode-value "?" [
+            bound: get-key :bindings :pattern-value
+            either :bound [
+                pattern-value: :bound
+            ] [
+                bindings: set-key :bindings :pattern-value :barcode-value
+                pattern-value: :barcode-value
+            ]
+        ]
+
+        match: or
+            == :barcode-value :pattern-value
+            == :barcode-value "?"
+        mismatch: not :match
+        i: + 1 :i
+    ]
+    either :mismatch [ #none ] [
+        result: []
+        i: 0
+        while [< :i count :pattern] [
+            element: get-index :pattern :i
+            result: append :result either is-number :element [
+               b: get-key :bindings :element
+               either :b [:b] ["?"]
+            ] [
+               :element
+            ]
+            i: + 1 :i
+        ]
+        :result
+    ]
+]
+
+find-pattern: func [barcode] [
+    pattern-length: 1
+    pattern: #none
+    found: #false
+    while [and <= :pattern-length count :barcode not :found] [
+        pattern: extract-barcode-pattern :barcode :pattern-length
+        found: match-pattern :barcode :pattern
+        pattern-length: + 1 :pattern-length
+    ]
+    :found
+]
+
+test "extract basic barcode pattern" [
+    == ["r" "g" "b"] extract-barcode-pattern ["r" "g" "b" "r" "g" "b"] 3
+]
+
+test "extract barcode pattern with placeholders" [
+    == ["r" 1 "b"] extract-barcode-pattern ["r" "?" "b" "o"] 3
+]
+
+test "finds patterns in basic barcodes" [
+    == ["r" "g" "b"] find-pattern to-barcode "rgbrgbrgbr"
+]
+
+test "finds patterns in basic barcodes 2" [
+    == ["y" "v"] find-pattern to-barcode "yv"
+]
+
+test "finds pattern with simple placeholder" [
+    == ["r" "g" "b"] find-pattern to-barcode "rg?rgbrgbr"
+]
+
+test "finds pattern with complex placeholders 1" [
+    == ["o" "?" "y" "v" "?"] find-pattern to-barcode "o??v???y"
+]
+
+test "finds pattern with complex placeholders 2" [
+    == ["?" "v" "b" "g"] find-pattern to-barcode "??bg?v??"
+]
+
+test "finds pattern with complex placeholders 3" [
+    == ["b"] find-pattern to-barcode "??b?????"
+]
+
+test "finds pattern when there are only placeholders" [
+    == ["?"] find-pattern to-barcode "???"
+]
+
+calc-result: func [barcodes] [
+    n: 0
+    each :barcodes 'barcode [
+        pattern: find-pattern :barcode
+        n: + :n count :pattern
+    ]
+    print :n
+]
+
+barcode-per-line: func [input] [
+    lines: split :input "\n"
+    barcodes: []
+    each :lines 'line [
+        barcodes: append :barcodes to-barcode :line
+    ]
+    :barcodes
+]
+
+single-barcode: func [input] [
+    line: replace :input "\n" ""
+    reduce [to-barcode :line]
+]
+
+calc-result barcode-per-line :input
+calc-result single-barcode :input
