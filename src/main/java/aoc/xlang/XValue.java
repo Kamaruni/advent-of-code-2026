@@ -99,7 +99,7 @@ public sealed interface XValue {
             for (var i = 0; i < elements.size(); i += 2) {
                 var next = i + 1;
                 if (elements.get(i).equals(key)) {
-                    return setIndex(i, value);
+                    return setIndex(next, value);
                 }
             }
             var list = new ArrayList<XValue>(elements.size() + 2);

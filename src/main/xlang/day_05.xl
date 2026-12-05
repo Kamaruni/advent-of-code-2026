@@ -1,0 +1,171 @@
+" Day 5: Rhythmic Factory "
+
+input: trim read-file "src/main/resources/input/05.txt"
+
+combinations-3: func [data] [
+    result: [[]]
+    each :data 'a [
+        result: append :result reduce [:a]
+        each :data 'b [
+            result: append :result reduce [:a :b]
+            each :data 'c [
+                triple: reduce [:a :b :c]
+                result: append :result :triple
+            ]
+        ]
+    ]
+    :result
+]
+
+create-number-button: func [number] [
+    func [display] [
+        either == 0 display [
+            :number
+        ] [
+            + * :display 10 :number
+        ]
+    ]
+]
+
+create-mult-button: func [number] [
+    func [display] [
+        * :display :number
+    ]
+]
+
+create-div-button: func [number] [
+    func [display] [
+        / :display :number
+    ]
+]
+
+create-shift-button: func [from to] [
+    func [display] [
+        str: to-string :display
+        to-number replace :str to-string :from to-string :to
+    ]
+]
+
+oct-button: func [display] [
+    to-number to-string-with-radix :display 8
+]
+
+bksp-button: create-div-button 10
+
+parse-buttons: func [input] [
+    no-brackets: replace replace trim :input "[" "" "]" ""
+    terms: split :no-brackets " "
+    result: []
+    each :terms 'term [
+        result: append :result either == "bksp" :term [ :bksp-button ] [
+            either == "oct" :term [:oct-button] [
+                either == "*" get-index :term 0 [ create-mult-button to-number replace :term "*" "" ] [
+                    either == "/" get-index :term 0 [ create-div-button to-number replace :term "/" "" ] [
+                        either not contains :term "->" [create-number-button to-number :term] [
+                            parts: split :term "->"
+                            create-shift-button to-number get-index :parts 0 to-number get-index :parts 1
+                        ]
+                    ]
+                ]
+            ]
+        ]
+    ]
+    :result
+]
+
+push-all-buttons: func [buttons] [
+    value: 0
+    each :buttons 'button [
+        new-value: button :value
+        if < :new-value 10000 [
+            value: :new-value
+        ]
+    ]
+    :value
+]
+
+possible-numbers: func [buttons] [
+    possible: []
+    combinations: combinations-3 :buttons
+    each :combinations 'combination [
+        result: push-all-buttons :combination
+        possible: set-key :possible :result 1
+    ]
+    sort-asc extract-keys :possible
+]
+
+test "finds combinations of maximum 3" [
+    == [
+        []
+        [1] [1 1] [1 1 1] [1 1 2] [1 1 3] [1 2] [1 2 1] [1 2 2] [1 2 3] [1 3] [1 3 1] [1 3 2] [1 3 3]
+        [2] [2 1] [2 1 1] [2 1 2] [2 1 3] [2 2] [2 2 1] [2 2 2] [2 2 3] [2 3] [2 3 1] [2 3 2] [2 3 3]
+        [3] [3 1] [3 1 1] [3 1 2] [3 1 3] [3 2] [3 2 1] [3 2 2] [3 2 3] [3 3] [3 3 1] [3 3 2] [3 3 3]
+    ] combinations-3 [1 2 3]
+]
+
+number-9: create-number-button 9
+test "number button initial press" [
+    == 9 number-9 0
+]
+
+test "number button two presses" [
+    == 99 number-9 number-9 0
+]
+
+mult-3: create-mult-button 3
+test "mult button when zero" [
+    == 0 mult-3 0
+]
+
+test "mult button when value present" [
+    == 33 mult-3 11
+]
+
+div-3: create-div-button 3
+test "div button when zero" [
+    == 0 div-3 0
+]
+
+div-3: create-div-button 3
+test "div button with value" [
+    == 9 div-3 27
+]
+
+test "div button rounding down" [
+    == 9 div-3 29
+]
+
+shift-2-3: create-shift-button 2 3
+test "div button rounding down" [
+    == 303 shift-2-3 202
+]
+
+test "single oct button press" [
+    == 173 oct-button 123
+]
+
+test "multiple oct button presses" [
+    == 255 oct-button oct-button 123
+]
+
+test "bksp button press" [
+    == 25 bksp-button 255
+]
+
+test "bksp button press single digit" [
+    == 0 bksp-button 2
+]
+
+test "bksp button press on zero" [
+    == 0 bksp-button 0
+]
+
+test "parsing and pushing buttons" [
+    == 5 push-all-buttons parse-buttons "[9] [*9] [/2] [1->9] [oct] [bksp]"
+]
+
+test "finds possible numbers with 3 combinations" [
+    == [0 1 2 4 5 8 9 11 13 36 40 49 81 89 99 119 121 143 729 819 891 999] possible-numbers parse-buttons "[9] [*9] [/2] [1->9] [oct] [bksp]"
+]
+
+print sum possible-numbers parse-buttons :input

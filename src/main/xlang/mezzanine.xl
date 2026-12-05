@@ -16,6 +16,16 @@ all: func [block] [
     :result
 ]
 
+fold: func [block operation start] [
+    result: start
+    each :block 'item [
+        result: operation :result :item
+    ]
+    :result
+]
+
+sum: func [block] [fold :block :+ 0]
+
 abs: func [n] [
     either < :n 0 [
         neg :n

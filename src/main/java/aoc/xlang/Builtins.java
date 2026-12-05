@@ -8,6 +8,7 @@ import java.math.BigInteger;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.*;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 import static aoc.xlang.XValue.XBoolean.FALSE;
@@ -41,6 +42,7 @@ public class Builtins {
             .setValue("func", func2(Builtins::func))
             .setValue("read-file", func1(Builtins::readFile))
             .setValue("to-string", func1(Builtins::toString))
+            .setValue("to-string-with-radix", func2(Builtins::toStringWithRadix))
             .setValue("print", func1(Builtins::print))
             .setValue("do", func1(Builtins::$do))
             .setValue("do-scoped", func2(Builtins::doScoped))
@@ -52,6 +54,7 @@ public class Builtins {
             .setValue("append", func2(Builtins::append))
             .setValue("split", func2(Builtins::split))
             .setValue("replace", func3(Builtins::replace))
+            .setValue("contains", func2(Builtins::contains))
             .setValue("count", func1(Builtins::size))
             .setValue("and", func2(Builtins::and))
             .setValue("or", func2(Builtins::or))
@@ -69,6 +72,7 @@ public class Builtins {
             .setValue("+", func2(Builtins::plus))
             .setValue("-", func2(Builtins::minus))
             .setValue("*", func2(Builtins::mult))
+            .setValue("/", func2(Builtins::div))
             .setValue("<", func2(Builtins::lessThan))
             .setValue("<=", func2(Builtins::lessThanOrEqualTo))
             .setValue(">", func2(Builtins::greaterThan))
@@ -201,6 +205,14 @@ public class Builtins {
         };
     }
 
+    public static XString toStringWithRadix(Scope scope, XValue value, XValue radix) {
+        if (!(value instanceof XNumber n) || !(radix instanceof XNumber r)) {
+            throw new IllegalStateException("Expected a number");
+        }
+
+        return XString.of(n.value().toString(r.intValue()));
+    }
+
     public static XValue print(Scope scope, XValue value) {
         var string = toString(scope, value);
         System.out.println(string.value());
@@ -319,7 +331,17 @@ public class Builtins {
             throw new IllegalStateException("Expected a string");
         }
 
-        return XString.of(v.replaceAll(s, r));
+        return XString.of(v.replaceAll(Pattern.quote(s), r));
+    }
+
+    public static XValue contains(Scope scope, XValue string, XValue sequence) {
+        if (!(string instanceof XString(String v)) ||
+            !(sequence instanceof XString(String s))) {
+
+            throw new IllegalStateException("Expected a string");
+        }
+
+        return XBoolean.valueOf(v.contains(s));
     }
 
     public static XValue size(Scope scope, XValue value) {
@@ -444,6 +466,13 @@ public class Builtins {
     public static XValue mult(Scope scope, XValue lhs, XValue rhs) {
         if (lhs instanceof XNumber(BigInteger l) && rhs instanceof XNumber(BigInteger r)) {
             return new XNumber(l.multiply(r));
+        }
+        return NONE;
+    }
+
+    public static XValue div(Scope scope, XValue lhs, XValue rhs) {
+        if (lhs instanceof XNumber(BigInteger l) && rhs instanceof XNumber(BigInteger r)) {
+            return new XNumber(l.divide(r));
         }
         return NONE;
     }
