@@ -3,6 +3,9 @@ package aoc.xlang;
 import java.math.BigInteger;
 import java.util.*;
 import java.util.function.BiFunction;
+import java.util.stream.Stream;
+
+import static aoc.xlang.XValue.XNone.NONE;
 
 public sealed interface XValue {
 
@@ -79,6 +82,18 @@ public sealed interface XValue {
             return XNone.NONE;
         }
 
+        public XValue removeIndex(int index) {
+            var list = new ArrayList<>(elements);
+            list.remove(index);
+            return new XBlock(list, scope);
+        }
+
+        public XValue append(XValue value) {
+            var elements = new ArrayList<>(elements());
+            elements.add(value);
+            return XBlock.of(elements);
+        }
+
         @Override
         public XValue setByKey(XValue key, XValue value) {
             for (var i = 0; i < elements.size(); i += 2) {
@@ -128,6 +143,47 @@ public sealed interface XValue {
         @Override
         public Iterator<XValue> iterator() {
             return elements.iterator();
+        }
+
+        public Stream<XValue> stream() {
+            return elements.stream();
+        }
+
+        public int size() {
+            return elements.size();
+        }
+
+        public XBlock concat(XBlock other) {
+            var list = new ArrayList<XValue>(elements.size() + other.size());
+            list.addAll(elements);
+            list.addAll(other.elements());
+            return XBlock.of(list);
+        }
+
+        public XBlock take(int number) {
+            return XBlock.of(elements.subList(0, number));
+        }
+
+        public XValue sortAsc() {
+            var list = new ArrayList<>(elements);
+            list.sort(Builtins::compareValues);
+            return XBlock.of(list);
+        }
+
+        public XValue sortDesc() {
+            var list = new ArrayList<>(elements);
+            list.sort((l, r) -> Builtins.compareValues(r, l));
+            return XBlock.of(list);
+        }
+
+        public XValue toMap() {
+            var map = new HashMap<XValue, XValue>();
+            for (var i = 0; i < elements.size(); i += 2) {
+                var key = elements.get(i);
+                var value = (i + 1) < elements.size() ? elements.get(i + 1) : NONE;
+                map.put(key, value);
+            }
+            return new XMap(map);
         }
     }
 

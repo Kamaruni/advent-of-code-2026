@@ -89,7 +89,7 @@ public class Builtins {
         if (value instanceof XString(String string)) {
             return XString.of("\"" + string + "\"");
         } else if (value instanceof XBlock block) {
-            return XString.of(block.elements().stream()
+            return XString.of(block.stream()
                 .map(v -> toString(scope, mold(scope, v)).value())
                 .collect(Collectors.joining(" ", "[ ", " ]")));
         } else if (value instanceof XNumber number) {
@@ -158,7 +158,7 @@ public class Builtins {
             throw new IllegalStateException("Function params must be block");
         }
         var paramList = new ArrayList<XWord>();
-        for (var param : block.elements()) {
+        for (var param : block) {
             if (!(param instanceof XWord word)) {
                 throw new IllegalStateException("Function parameter must be word");
             }
@@ -196,7 +196,7 @@ public class Builtins {
             case XWord word -> XString.of(word.value());
             case XBuiltinFunction _ -> XString.of("#builtin");
             case XUserFunction _ -> XString.of("#function");
-            case XBlock block -> XString.of(block.elements().stream().map(v -> toString(scope, v).value()).collect(Collectors.joining("")));
+            case XBlock block -> XString.of(block.stream().map(v -> toString(scope, v).value()).collect(Collectors.joining("")));
             case XMap _ -> XString.of("#map");
         };
     }
@@ -266,7 +266,7 @@ public class Builtins {
         }
 
         return switch (series) {
-            case XBlock block -> block.elements().get(i.intValue());
+            case XBlock block -> block.get(i.intValue());
             case XString string -> XString.of(string.value().charAt(i.intValue()));
             default -> throw new IllegalStateException("Expected a series");
         };
@@ -278,11 +278,7 @@ public class Builtins {
         }
 
         return switch (series) {
-            case XBlock block -> {
-                var list = new ArrayList<>(block.elements());
-                list.set(i.intValue(), value);
-                yield XBlock.of(list);
-            }
+            case XBlock block -> block.setIndex(i.intValue(), value);
             default -> throw new IllegalStateException("Expected a series");
         };
     }
@@ -293,22 +289,14 @@ public class Builtins {
         }
 
         return switch (series) {
-            case XBlock block -> {
-                var list = new ArrayList<>(block.elements());
-                list.remove(i.intValue());
-                yield new XBlock(list, block.scope());
-            }
+            case XBlock block -> block.removeIndex(i.intValue());
             default -> throw new IllegalStateException("Expected a series");
         };
     }
 
     public static XValue append(Scope scope, XValue series, XValue value) {
         return switch (series) {
-            case XBlock block -> {
-                var elements = new ArrayList<>(block.elements());
-                elements.add(value);
-                yield XBlock.of(elements);
-            }
+            case XBlock block -> block.append(value);
             case XString string -> XString.of(string.value() + toString(scope, value).value());
             default -> throw new IllegalStateException("Expected a series");
         };
@@ -337,7 +325,7 @@ public class Builtins {
     public static XValue size(Scope scope, XValue value) {
         return switch (value) {
             case XString(String str) -> XNumber.of(str.length());
-            case XBlock block -> XNumber.of(block.elements().size());
+            case XBlock block -> XNumber.of(block.size());
             default -> throw new IllegalStateException("Expected a series: " + value);
         };
     }
@@ -355,9 +343,7 @@ public class Builtins {
             throw new IllegalStateException("Expected a block!");
         }
 
-        var list = new ArrayList<>(block.elements());
-        list.sort(Builtins::compareValues);
-        return XBlock.of(list);
+        return block.sortAsc();
     }
 
     public static XValue sortDesc(Scope scope, XValue value) {
@@ -365,9 +351,7 @@ public class Builtins {
             throw new IllegalStateException("Expected a block!");
         }
 
-        var list = new ArrayList<>(block.elements());
-        list.sort((l, r) -> compareValues(r, l));
-        return XBlock.of(list);
+        return block.sortDesc();
     }
 
     public static int compareValues(XValue lhs, XValue rhs) {
@@ -395,14 +379,7 @@ public class Builtins {
         if (!(mapLike instanceof XBlock block)) {
             throw new IllegalStateException("Expected a block");
         }
-        var map = new HashMap<XValue, XValue>();
-        var elements = block.elements();
-        for (var i = 0; i < elements.size(); i += 2) {
-            var key = elements.get(i);
-            var value = (i + 1) < elements.size() ? elements.get(i + 1) : NONE;
-            map.put(key, value);
-        }
-        return new XMap(map);
+        return block.toMap();
     }
 
     public static XValue getByKey(Scope scope, XValue mapLike, XValue key) {
@@ -437,10 +414,7 @@ public class Builtins {
         if (!(left instanceof XBlock lhs) || !(right instanceof XBlock rhs)) {
             throw new IllegalStateException("Expected two blocks");
         }
-        var list = new ArrayList<XValue>(lhs.elements().size() + rhs.elements().size());
-        list.addAll(lhs.elements());
-        list.addAll(rhs.elements());
-        return XBlock.of(list);
+        return lhs.concat(rhs);
     }
 
     public static XValue take(Scope scope, XValue value, XValue count) {
@@ -450,7 +424,7 @@ public class Builtins {
         if (!(count instanceof XNumber number)) {
             throw new IllegalStateException("Expected a number");
         }
-        return XBlock.of(block.elements().subList(0, number.intValue()));
+        return block.take(number.intValue());
     }
 
     public static XValue plus(Scope scope, XValue lhs, XValue rhs) {
