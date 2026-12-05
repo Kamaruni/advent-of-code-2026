@@ -69,6 +69,7 @@ public class Builtins {
             .setValue("extract-values", func1(Builtins::extractValues))
             .setValue("concat", func2(Builtins::concat))
             .setValue("take", func2(Builtins::take))
+            .setValue("merge", func2(Builtins::merge))
             .setValue("+", func2(Builtins::plus))
             .setValue("-", func2(Builtins::minus))
             .setValue("*", func2(Builtins::mult))
@@ -447,6 +448,18 @@ public class Builtins {
             throw new IllegalStateException("Expected a number");
         }
         return block.take(number.intValue());
+    }
+
+    public static XMap merge(Scope scope, XValue lhs, XValue rhs) {
+        if (!(lhs instanceof XAssoc left)) {
+            throw new IllegalStateException("Expected an assoc");
+        }
+        if (!(rhs instanceof XAssoc right)) {
+            throw new IllegalStateException("Expected an assoc");
+        }
+        var result = left.mapValue();
+        result.putAll(right.mapValue());
+        return new XMap(result);
     }
 
     public static XValue plus(Scope scope, XValue lhs, XValue rhs) {

@@ -17,6 +17,7 @@ public sealed interface XValue {
         XValue setByKey(XValue key, XValue value);
         XSeries extractKeys();
         XSeries extractValues();
+        Map<XValue, XValue> mapValue();
     }
 
     record XString(String value) implements XSeries {
@@ -128,6 +129,16 @@ public sealed interface XValue {
         }
 
         @Override
+        public Map<XValue, XValue> mapValue() {
+            var map = new HashMap<XValue, XValue>();
+            for (var i = 0; i < elements.size(); i += 2) {
+                var value = (i + 1) < elements.size() ? elements.get(i + 1) : NONE;
+                map.put(elements.get(i), value);
+            }
+            return map;
+        }
+
+        @Override
         public boolean equals(Object obj) {
             if (!(obj instanceof XBlock other)) {
                 return false;
@@ -187,7 +198,7 @@ public sealed interface XValue {
         }
     }
 
-    record XMap(HashMap<XValue, XValue> map) implements XAssoc {
+    record XMap(Map<XValue, XValue> map) implements XAssoc {
         @Override
         public XValue getByKey(XValue key) {
             return nullAsNone(map.get(key));
@@ -196,7 +207,7 @@ public sealed interface XValue {
         @Override
         public XValue setByKey(XValue key, XValue value) {
             var newMap = new HashMap<>(map);
-            map.put(key, value);
+            newMap.put(key, value);
             return new XMap(newMap);
         }
 
@@ -208,6 +219,11 @@ public sealed interface XValue {
         @Override
         public XSeries extractValues() {
             return XBlock.of(map.values());
+        }
+
+        @Override
+        public Map<XValue, XValue> mapValue() {
+            return new HashMap<>(map);
         }
 
         private XValue nullAsNone(XValue value) {

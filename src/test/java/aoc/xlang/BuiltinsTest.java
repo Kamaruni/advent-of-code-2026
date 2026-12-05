@@ -1,10 +1,10 @@
 package aoc.xlang;
 
-import aoc.xlang.XValue.XBlock;
-import aoc.xlang.XValue.XNumber;
-import aoc.xlang.XValue.XString;
+import aoc.xlang.XValue.*;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+
+import java.util.Map;
 
 import static aoc.xlang.XValue.XBoolean.FALSE;
 import static aoc.xlang.XValue.XBoolean.TRUE;
@@ -81,5 +81,27 @@ class BuiltinsTest {
 
         assertThat(runtime.eval("not #false")).isEqualTo(TRUE);
         assertThat(runtime.eval("not #none")).isEqualTo(TRUE);
+    }
+
+    @Test
+    void merges_two_maps() {
+        var result = runtime.eval("merge create-map [a 1 b 2] create-map [b 3 c 4]");
+        var expected = new XMap(Map.of(
+            XWord.of("a"), XNumber.of(1),
+            XWord.of("b"), XNumber.of(3),
+            XWord.of("c"), XNumber.of(4)
+        ));
+        assertThat(result).isEqualTo(expected);
+    }
+
+    @Test
+    void merges_map_with_block() {
+        var result = runtime.eval("merge create-map [a 1 b 2] [b 3 c 4]");
+        var expected = new XMap(Map.of(
+            XWord.of("a"), XNumber.of(1),
+            XWord.of("b"), XNumber.of(3),
+            XWord.of("c"), XNumber.of(4)
+        ));
+        assertThat(result).isEqualTo(expected);
     }
 }

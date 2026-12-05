@@ -32,10 +32,13 @@ public class Evaluator {
             var resolvedValue = scope.getValue(word);
 
             if (resolvedValue instanceof XFunction function) {
-                // System.out.println("-> " + word.value());
                 var functionScope = function.declarationScope().createChildScope();
                 var rest = block.rest(position);
                 for (var parameter : function.parameters()) {
+                    if (rest.isEmpty()) {
+                        throw new IllegalStateException("Not enogh parameters passed to function " + word.value());
+                    }
+
                     var parameterResult = evalNext(scope, rest);
                     functionScope.setValue(parameter, parameterResult.value());
                     rest = parameterResult.rest();
@@ -47,7 +50,6 @@ public class Evaluator {
                 };
             }
 
-            // System.out.println("<- " + word.value());
             return XResult.of(scope.getValue(word), block.rest(position));
         }
 

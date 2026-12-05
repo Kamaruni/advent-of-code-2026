@@ -2,21 +2,6 @@
 
 input: trim read-file "src/main/resources/input/05.txt"
 
-combinations-3: func [data] [
-    result: [[]]
-    each :data 'a [
-        result: append :result reduce [:a]
-        each :data 'b [
-            result: append :result reduce [:a :b]
-            each :data 'c [
-                triple: reduce [:a :b :c]
-                result: append :result :triple
-            ]
-        ]
-    ]
-    :result
-]
-
 create-number-button: func [number] [
     func [display] [
         either == 0 display [
@@ -73,34 +58,37 @@ parse-buttons: func [input] [
     :result
 ]
 
-push-all-buttons: func [buttons] [
-    value: 0
-    each :buttons 'button [
-        new-value: button :value
-        if < :new-value 10000 [
-            value: :new-value
-        ]
-    ]
-    :value
+safety: func [value] [
+    if < :value 10000 [ :value ]
 ]
 
-possible-numbers: func [buttons] [
-    possible: []
-    combinations: combinations-3 :buttons
-    each :combinations 'combination [
-        result: push-all-buttons :combination
-        possible: set-key :possible :result 1
+find-possible-numbers: func [buttons max-pushes] [
+    new-value-found: #true
+    possible: create-map [ 0 #true ]
+    pushes: 0
+    while [and :new-value-found or not max-pushes < :pushes :max-pushes] [
+        new-value-found: #false
+
+        each extract-keys :possible 'value [
+            each :buttons 'button [
+                new-value: safety button :value
+                if and :new-value not get-key :possible :new-value [
+                    new-value-found: #true
+                    possible: set-key :possible :new-value #true
+                ]
+            ]
+        ]
+        pushes: + 1 :pushes
     ]
     sort-asc extract-keys :possible
 ]
 
-test "finds combinations of maximum 3" [
-    == [
-        []
-        [1] [1 1] [1 1 1] [1 1 2] [1 1 3] [1 2] [1 2 1] [1 2 2] [1 2 3] [1 3] [1 3 1] [1 3 2] [1 3 3]
-        [2] [2 1] [2 1 1] [2 1 2] [2 1 3] [2 2] [2 2 1] [2 2 2] [2 2 3] [2 3] [2 3 1] [2 3 2] [2 3 3]
-        [3] [3 1] [3 1 1] [3 1 2] [3 1 3] [3 2] [3 2 1] [3 2 2] [3 2 3] [3 3] [3 3 1] [3 3 2] [3 3 3]
-    ] combinations-3 [1 2 3]
+possible-numbers-max-3-pushes: func [buttons] [
+    find-possible-numbers :buttons 3
+]
+
+possible-numbers-unlimited-pushes: func [buttons] [
+    find-possible-numbers :buttons #false
 ]
 
 number-9: create-number-button 9
@@ -160,12 +148,13 @@ test "bksp button press on zero" [
     == 0 bksp-button 0
 ]
 
-test "parsing and pushing buttons" [
-    == 5 push-all-buttons parse-buttons "[9] [*9] [/2] [1->9] [oct] [bksp]"
-]
-
 test "finds possible numbers with 3 combinations" [
-    == [0 1 2 4 5 8 9 11 13 36 40 49 81 89 99 119 121 143 729 819 891 999] possible-numbers parse-buttons "[9] [*9] [/2] [1->9] [oct] [bksp]"
+    == [0 1 2 4 5 8 9 11 13 36 40 49 81 89 99 119 121 143 729 819 891 999] possible-numbers-max-3-pushes parse-buttons "[9] [*9] [/2] [1->9] [oct] [bksp]"
 ]
 
-print sum possible-numbers parse-buttons :input
+test "finds possible numbers with unlimited combinations" [
+    == 35332647 sum possible-numbers-unlimited-pushes parse-buttons "[9] [*9] [/2] [1->9] [oct] [bksp]"
+]
+
+print sum possible-numbers-max-3-pushes parse-buttons :input
+print sum possible-numbers-unlimited-pushes parse-buttons :input
