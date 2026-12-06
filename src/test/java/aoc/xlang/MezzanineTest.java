@@ -5,6 +5,8 @@ import aoc.xlang.XValue.XString;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import static aoc.xlang.XValue.XBoolean.FALSE;
+import static aoc.xlang.XValue.XBoolean.TRUE;
 import static aoc.xlang.XValue.XNone.NONE;
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -45,5 +47,12 @@ public class MezzanineTest {
     @Test
     void iterates_via_each() {
         assertThat(runtime.eval("sum: 0 each [1 2 3] 'n [sum: + :sum :n] :sum")).isEqualTo(XNumber.of(6));
+    }
+
+    @Test
+    void determines_if_none_in_block_are_true() {
+        assertThat(runtime.eval("none [#false #none #false]")).isEqualTo(TRUE);
+        assertThat(runtime.eval("none [#false 1 #false]")).isEqualTo(FALSE);
+        assertThat(runtime.eval("none []")).isEqualTo(TRUE);
     }
 }

@@ -196,6 +196,10 @@ public sealed interface XValue {
             }
             return new XMap(map);
         }
+
+        public XBoolean contains(XValue value) {
+            return XBoolean.valueOf(elements.contains(value));
+        }
     }
 
     record XMap(Map<XValue, XValue> map) implements XAssoc {

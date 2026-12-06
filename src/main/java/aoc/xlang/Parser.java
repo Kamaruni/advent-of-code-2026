@@ -170,7 +170,7 @@ public class Parser {
             next();
 
             var sb = new StringBuilder();
-            while (!Character.isWhitespace(currentChar()) && currentChar() != '\0') {
+            while (!Character.isWhitespace(currentChar()) && !NON_WORD_CHARACTERS.contains(currentChar())) {
                 sb.append(currentChar());
                 next();
             }

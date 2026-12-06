@@ -90,19 +90,31 @@ public class Builtins {
         return value;
     }
 
-    public static XValue mold(Scope scope, XValue value) {
+    public static XString mold(Scope scope, XValue value) {
         if (value instanceof XString(String string)) {
             return XString.of("\"" + string + "\"");
         } else if (value instanceof XBlock block) {
             return XString.of(block.stream()
-                .map(v -> toString(scope, mold(scope, v)).value())
+                .map(v -> mold(scope, v).value())
                 .collect(Collectors.joining(" ", "[ ", " ]")));
         } else if (value instanceof XNumber number) {
             return XString.of(number.value().toString());
         } else if (value instanceof XWord word) {
             return XString.of(word.value().toString());
+        } else if (value instanceof XMap map) {
+            var sb = new StringBuilder("create-map [ ");
+            for (var key : map.extractKeys()) {
+                sb.append(mold(scope, key).value());
+                sb.append(" ");
+                sb.append(mold(scope, map.getByKey(key)).value());
+                sb.append(" ");
+            }
+            sb.append("]");
+            return XString.of(sb.toString());
+        } else if(value instanceof XBoolean b) {
+            return new XString("#" + b.value());
         }
-        return NONE;
+        return new XString("#none");
     }
 
     public static XBoolean toBoolean(Scope scope, XValue value) {
@@ -116,7 +128,7 @@ public class Builtins {
 
     public static XNumber toNumber(Scope scope, XValue value) {
         if (!(value instanceof XString string)) {
-            throw new RuntimeException("Expected a string");
+            throw new IllegalStateException("Expected a string: " + value);
         }
 
         return new XNumber(new BigInteger(string.value()));
@@ -335,9 +347,13 @@ public class Builtins {
         return XString.of(v.replaceAll(Pattern.quote(s), r));
     }
 
-    public static XValue contains(Scope scope, XValue string, XValue sequence) {
-        if (!(string instanceof XString(String v)) ||
-            !(sequence instanceof XString(String s))) {
+    public static XValue contains(Scope scope, XValue series, XValue value) {
+        if (series instanceof XBlock block) {
+            return block.contains(value);
+        }
+
+        if (!(series instanceof XString(String v)) ||
+            !(value instanceof XString(String s))) {
 
             throw new IllegalStateException("Expected a string");
         }

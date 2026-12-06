@@ -1,0 +1,247 @@
+" Day 5: Rhythmic Factory "
+
+input: trim read-file "src/main/resources/input/06.txt"
+
+set-key-multimap: func [map key value] [
+    existing: get-key :map :key
+    either :existing [
+        existing: set-key :existing :value #true
+        map: set-key :map :key :existing
+    ] [
+        new: create-map reduce [:value #true]
+        map: set-key :map :key :new
+    ]
+    :map
+]
+
+parse-grid: func [input] [
+    lines: split :input "\n"
+    connections: create-map []
+    each :lines 'line [
+        parts: split :line "-"
+        from: to-number get-index :parts 0
+        connected: split get-index :parts 1 ","
+        each :connected 'c [
+            to: to-number :c
+            connections: set-key-multimap :connections :to :from
+            connections: set-key-multimap :connections :from :to
+        ]
+    ]
+
+    result: create-map []
+    each extract-keys :connections 'key [
+        value: get-key :connections :key
+        result: set-key :result :key sort-asc extract-keys :value
+    ]
+    :result
+]
+
+find-corner-ids: func [grid] [
+    result: []
+    each extract-keys :grid 'key [
+        value: get-key :grid :key
+        if == 2 count :value [
+            result: append :result :key
+        ]
+    ]
+    sort-asc :result
+]
+
+find-corner-paths: func [grid from] [
+    connected: get-key :grid :from
+    result: []
+    each :connected 'c [
+        path: reduce [:from :c]
+        id: :c
+        prev-id: :from
+        current: get-key :grid :id
+        while [> count :current 2] [
+            found: #none
+            each :current 'candidate [
+                if and not == :prev-id :candidate < count get-key :grid :candidate 4 [
+                    found: :candidate
+                ]
+            ]
+            prev-id: :id
+            id: :found
+            path: append :path :id
+            current: get-key :grid :id
+        ]
+        result: append :result :path
+    ]
+    :result
+]
+
+find-opposite-corner-paths: func [grid] [
+    corner-ids: []
+    each sort-asc extract-keys :grid 'id [
+        if == 2 count get-key :grid :id [
+            corner-ids: append :corner-ids :id
+        ]
+    ]
+
+    first-corner-id: get-index :corner-ids 0
+    first-paths: find-corner-paths :grid :first-corner-id
+    first-path: get-index :first-paths 0
+
+    second-corner-id: last :first-path
+    second-paths: find-corner-paths :grid :second-corner-id
+    second-path: #none
+    each :second-paths 'path [
+        if not == last :path :first-corner-id [
+            second-path: :path
+        ]
+    ]
+
+    third-corner-id: last :second-path
+    third-paths: find-corner-paths :grid :third-corner-id
+    third-path: #none
+    each :third-paths 'path [
+        if not == last :path :second-corner-id [
+            third-path: :path
+        ]
+    ]
+
+    fourth-corner-id: last :third-path
+    fourth-paths: find-corner-paths :grid :fourth-corner-id
+    fourth-path: #none
+    each :fourth-paths 'path [
+        if == last :path :first-corner-id [
+            fourth-path: :path
+        ]
+    ]
+
+    reduce [ reduce [ :first-path :third-path] reduce [ :second-path :fourth-path ] ]
+]
+
+find-middle-path: func [grid from to size-limit] [
+    candidates: reduce [ reduce [:from] ]
+    used-ids: reduce [ :from ]
+    found: #none
+    depth: 1
+    while [not :found] [
+        new-candidates: []
+        each :candidates 'candidate [
+            current: last :candidate
+            next-ids: get-key :grid :current
+            each :next-ids 'next-id [
+                if not contains :used-ids :next-id [
+                    path: append :candidate :next-id
+                    if <= count :path :size-limit [
+                        used-ids: append :used-ids :next-id
+                        new-candidates: append :new-candidates :path
+                        if == :next-id :to [
+                            found: path
+                        ]
+                    ]
+                ]
+            ]
+        ]
+        candidates: new-candidates
+        depth: + 1 :depth
+    ]
+    :found
+]
+
+find-middle-element: func [grid] [
+    corner-paths: find-opposite-corner-paths :grid
+
+    first-corner-path: get-index get-index :corner-paths 0 0
+    second-corner-path: get-index get-index :corner-paths 0 1
+    third-corner-path: get-index get-index :corner-paths 1 0
+
+    first-middle: get-index :first-corner-path / count :first-corner-path 2
+    second-middle: get-index :second-corner-path / count :second-corner-path 2
+
+    middle-path: find-middle-path :grid :first-middle :second-middle count :third-corner-path
+    get-index :middle-path / count :middle-path 2
+]
+
+test-input: "7-8\n6-9,8\n1-4,6\n5-7,6,2\n9-2,4\n3-1\n8-3"
+expected: create-map [
+    1 [3 4 6]
+    2 [5 9]
+    3 [1 8]
+    4 [1 9]
+    5 [2 6 7]
+    6 [1 5 8 9]
+    7 [5 8]
+    8 [3 6 7]
+    9 [2 4 6]
+]
+test "builds up grid of lights" [
+    == :expected parse-grid :test-input
+]
+
+grid: parse-grid :test-input
+test "finds corner ids" [
+    == [2 3 4 7] find-corner-ids :grid
+]
+
+test "finds paths from one corner to the other two" [
+    == [ [4 1 3] [4 9 2] ] find-corner-paths :grid 4
+]
+
+test "finds opposite corner paths" [
+    == [[[ 2 5 7 ][ 3 1 4 ]] [[ 7 8 3 ][ 4 9 2 ]] ] find-opposite-corner-paths :grid
+]
+
+test "finds middle path" [
+    == [1 6 5] find-middle-path :grid 1 5 3
+]
+
+"finds middle element" [
+    == 6 find-middle-element :grid
+]
+
+[
+    "001--002--003--004--005"
+    " |----|----|----|----| "
+    "006--007--008--009--010"
+    " |----|----|----|----| "
+    "011--012--999--014--015"
+    " |----|----|----|----| "
+    "016--017--018--019--020"
+    " |----|----|----|----| "
+    "021--022--023--024--025"
+
+]
+
+larger-grid: create-map [
+     1 [2 6]
+     2 [1 3 7]
+     3 [2 4 8]
+     4 [3 5 9]
+     5 [4 10]
+
+     6 [1 7 11]
+     7 [2 6 8 12]
+     8 [3 7 9 999]
+     9 [4 8 10 14]
+    10 [5 9 15]
+
+    11 [6 12 16]
+    12 [7 11 17 999]
+    14 [9 15 19 999]
+    15 [10 14 20]
+
+    16 [11 17 21]
+    17 [12 16 18 22]
+    18 [17 19 23 999]
+    19 [14 18 20 24]
+    20 [15 19 25]
+
+    21 [16 22]
+    22 [17 21 23]
+    23 [18 22 24]
+    24 [19 23 25]
+    25 [20 24]
+
+    999 [8 12 14 18]
+]
+
+test "find in larger grid" [
+    == 999 find-middle-element :larger-grid
+]
+
+print mold find-middle-element parse-grid :input

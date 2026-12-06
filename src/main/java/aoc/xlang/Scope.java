@@ -4,7 +4,9 @@ import aoc.xlang.XValue.XGetWord;
 import aoc.xlang.XValue.XSetWord;
 import aoc.xlang.XValue.XWord;
 
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 import static aoc.xlang.XValue.XNone.NONE;
@@ -13,14 +15,16 @@ public class Scope {
 
     private final Scope parent;
     private final Map<String, XValue> bindings;
+    private final List<String> stack;
 
     public Scope() {
-        this(null);
+        this(null, new ArrayList<>());
     }
 
-    private Scope(Scope parent) {
+    private Scope(Scope parent, List<String> stack) {
         this.parent = parent;
         this.bindings = new HashMap<>();
+        this.stack = stack;
     }
 
     public void setValue(XSetWord word, XValue value) {
@@ -54,8 +58,8 @@ public class Scope {
         return result;
     }
 
-    public Scope createChildScope() {
-        return new Scope(this);
+    public Scope createChildScope(List<String> stack) {
+        return new Scope(this, stack);
     }
 
     public Scope parent() {
@@ -63,5 +67,21 @@ public class Scope {
             throw new IllegalStateException("Tried to access parent of root scope");
         }
         return parent;
+    }
+
+    public List<String> advanceStack(String context) {
+        var result = new ArrayList<String>(stack.size() + 1);
+        result.addAll(stack);
+        result.add(context);
+        return result;
+    }
+
+    public void printStackTrace(String errorMessage) {
+        var sb = new StringBuilder(errorMessage).append("\n");
+        for (int i = stack.size() - 1; i >= 0; i--) {
+            var context = stack.get(i);
+            sb.append("  ").append(context).append("\n");
+        }
+        System.out.println(sb);
     }
 }

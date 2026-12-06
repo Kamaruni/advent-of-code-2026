@@ -16,6 +16,20 @@ all: func [block] [
     :result
 ]
 
+none: func [block] [
+    reduced: reduce :block
+    i: 0
+    result: #true
+    while [and < i count :reduced :result] [
+        element: get-index :reduced :i
+        if :element [
+            result: #false
+        ]
+        i: + 1 :i
+    ]
+    :result
+]
+
 fold: func [block operation start] [
     result: start
     each :block 'item [
@@ -61,6 +75,12 @@ each: func [series name block] [
     while [< :i count :series] [
         do-scoped :block [:name get-index :series :i]
         i: + 1 :i
+    ]
+]
+
+last: func [series] [
+    if > count :series 0 [
+        get-index :series - count :series 1
     ]
 ]
 

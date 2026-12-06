@@ -32,7 +32,8 @@ public class Evaluator {
             var resolvedValue = scope.getValue(word);
 
             if (resolvedValue instanceof XFunction function) {
-                var functionScope = function.declarationScope().createChildScope();
+                var stack = scope.advanceStack(word.value());
+                var functionScope = function.declarationScope().createChildScope(stack);
                 var rest = block.rest(position);
                 for (var parameter : function.parameters()) {
                     if (rest.isEmpty()) {
@@ -44,10 +45,16 @@ public class Evaluator {
                     rest = parameterResult.rest();
                 }
 
-                return switch (function) {
-                    case XBuiltinFunction builtin -> XResult.of(builtin.function().apply(scope, functionScope), rest);
-                    case XUserFunction userFunction -> XResult.of(eval(functionScope, userFunction.body()), rest);
-                };
+                try {
+                    return switch (function) {
+                        case XBuiltinFunction builtin -> XResult.of(builtin.function().apply(scope, functionScope), rest);
+                        case XUserFunction userFunction -> XResult.of(eval(functionScope, userFunction.body()), rest);
+                    };
+                } catch (RuntimeException e) {
+                    functionScope.printStackTrace(e.getMessage());
+                    e.printStackTrace();
+                    System.exit(1);
+                }
             }
 
             return XResult.of(scope.getValue(word), block.rest(position));
