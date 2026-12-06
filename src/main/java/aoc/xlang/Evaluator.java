@@ -37,7 +37,7 @@ public class Evaluator {
                 var rest = block.rest(position);
                 for (var parameter : function.parameters()) {
                     if (rest.isEmpty()) {
-                        throw new IllegalStateException("Not enogh parameters passed to function " + word.value());
+                        throw new IllegalStateException("Not enough parameters passed to function " + word.value());
                     }
 
                     var parameterResult = evalNext(scope, rest);

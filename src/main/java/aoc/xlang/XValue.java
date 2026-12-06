@@ -200,6 +200,10 @@ public sealed interface XValue {
         public XBoolean contains(XValue value) {
             return XBoolean.valueOf(elements.contains(value));
         }
+
+        public XValue reverse() {
+            return new XBlock(elements.reversed());
+        }
     }
 
     record XMap(Map<XValue, XValue> map) implements XAssoc {

@@ -60,6 +60,7 @@ public class Builtins {
             .setValue("or", func2(Builtins::or))
             .setValue("sort-asc", func1(Builtins::sortAsc))
             .setValue("sort-desc", func1(Builtins::sortDesc))
+            .setValue("reverse", func1(Builtins::reverse))
             .setValue("trim", func1(Builtins::trim))
             .setValue("neg", func1(Builtins::neg))
             .setValue("create-map", func1(Builtins::createMap))
@@ -398,6 +399,14 @@ public class Builtins {
             return 0;
         }
         return l.value().compareTo(r.value());
+    }
+
+    public static XValue reverse(Scope scope, XValue value) {
+        if (!(value instanceof XBlock block)) {
+            throw new IllegalStateException("Expected a block!");
+        }
+
+        return block.reverse();
     }
 
     public static XValue trim(Scope scope, XValue value) {
